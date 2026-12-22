@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -25,7 +26,32 @@ public struct Transfer: Codable, Identifiable, Sendable {
     public var stage: URL { destination.url.appendingPathComponent(temporaryName, isDirectory: true) }
     public var alternate: URL { parent.url.appendingPathComponent(temporaryName, isDirectory: false) }
     public var backup: URL { returning ? source.url : alternate }
-    public var paths: [String] { [local.path, output.path, stage.path, backup.path] }
+
+    // Exclude the transient job UUID and the stage name. A new scan must agree
+    // with the exact folders and file manifest the caller approved.
+    public func planID() throws -> String {
+        struct Plan: Encodable {
+            let source, parent, destination: FolderAnchor
+            let name: String
+            let link: UUID?
+            let initialID: UInt64
+            let fingerprint: Data
+        }
+        let plan = Plan(source: source, parent: parent, destination: destination, name: name,
+                        link: originalLink?.id, initialID: initialID, fingerprint: fingerprint)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return SHA256.hash(data: try encoder.encode(plan)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    public var actions: [TransferAction] {
+        switch phase {
+        case .copying: [.abandon]
+        case .prepared: [.resume, .abandon]
+        case .review: returning ? [.keep, .undo] : [.keep, .undo, .recycle]
+        case .undoing, .recycling: [.resume, .keep]
+        }
+    }
 
     init(source: FolderAnchor, destination: FolderAnchor, original: FolderLink?,
          manifest: TreeManifest, available: Int64) throws {
@@ -155,6 +181,12 @@ public struct Transfer: Codable, Identifiable, Sendable {
         _ = try source.open()
         if phase == .prepared, try exchanged() { throw LinkProblem.recovery }
     }
+
+    func validateKeep() throws {
+        // After undo crossed its swap boundary, finish the journal instead.
+        if phase == .undoing, try !exchanged() { throw LinkProblem.recovery }
+        if phase == .recycling { try installedLink?.inspect() }
+    }
 }
 
 public enum TransferAction: String, CaseIterable, Sendable {
@@ -162,28 +194,35 @@ public enum TransferAction: String, CaseIterable, Sendable {
 }
 
 extension LinkLibrary {
-    public func move(_ source: URL, to destination: URL, preview: Bool = false) throws -> Transfer {
-        guard try source.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false else {
-            throw LinkProblem.unsafeTree
-        }
+    public func move(_ source: URL, to destination: URL, preview: Bool = false,
+                     expecting: String? = nil) throws -> Transfer {
+        var metadata = stat()
+        guard lstat(source.path, &metadata) == 0, metadata.st_mode & S_IFMT == S_IFDIR
+        else { throw LinkProblem.unsafeTree }
         return try start(source: FolderAnchor(folder: source), destination: FolderAnchor(folder: destination),
-                         original: nil, preview: preview)
+                         original: nil, preview: preview, expecting: expecting)
     }
 
-    public func bringBack(_ id: UUID, preview: Bool = false) throws -> Transfer {
+    public func bringBack(_ id: UUID, preview: Bool = false, expecting: String? = nil) throws -> Transfer {
         let link = try read().link(id)
         try link.inspect()
-        return try start(source: link.source, destination: link.parent, original: link, preview: preview)
+        return try start(source: link.source, destination: link.parent, original: link, preview: preview,
+                         expecting: expecting)
     }
 
     private func start(source: FolderAnchor, destination: FolderAnchor, original: FolderLink?,
-                       preview: Bool) throws -> Transfer {
+                       preview: Bool, expecting: String?) throws -> Transfer {
         try locked(preview: preview) {
             var state = try read()
             try state.requireIdle()
             if let original { guard try state.link(original.id) == original else { throw LinkProblem.changed } }
+            var libraryRoot = folder
+            while !FileManager.default.fileExists(atPath: libraryRoot.path), libraryRoot.path != "/" {
+                libraryRoot.deleteLastPathComponent()
+            }
             guard !source.contains(destination), source.path != source.mountPath,
-                  !source.contains(try FolderAnchor(folder: folder.deletingLastPathComponent())),
+                  !source.contains(try FolderAnchor(folder: FileManager.default.homeDirectoryForCurrentUser)),
+                  !source.contains(try FolderAnchor(folder: libraryRoot)),
                   !state.links.contains(where: {
                       $0.id != original?.id && (source.contains($0.parent) || source.contains($0.source))
                   }), !(state.collections ?? []).contains(where: {
@@ -200,6 +239,7 @@ extension LinkLibrary {
             let capacity = try destination.url.resourceValues(forKeys: [.volumeAvailableCapacityKey])
             var job = try Transfer(source: source, destination: destination, original: original,
                                    manifest: manifest, available: Int64(capacity.volumeAvailableCapacity ?? 0))
+            if let expecting, try job.planID() != expecting { throw LinkProblem.changed }
             if preview { return job }
             state.transfer = job
             try save(state)
@@ -240,12 +280,12 @@ extension LinkLibrary {
                 try job.recycle()
             case (.abandon, .copying), (.abandon, .prepared):
                 try job.validateAbandon()
-            case (.keep, .review):
-                break
+            case (.keep, .review), (.keep, .undoing), (.keep, .recycling):
+                try job.validateKeep()
             default: throw LinkProblem.invalidRequest
             }
             guard !preview else { return }
-            if job.returning, job.phase == .review, let link = job.originalLink { try discardIndex(link.id) }
+            if job.returning, action == .keep, let link = job.originalLink { try discardIndex(link.id) }
             state.transfer = nil
             try save(state)
         }

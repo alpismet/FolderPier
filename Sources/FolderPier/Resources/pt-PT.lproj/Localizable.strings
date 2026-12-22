@@ -110,3 +110,10 @@
 "collection.paused" = "Em pausa";
 "collection.count" = "Ligações geridas";
 "collection.detail" = "As ligações ficam no Finder. O FolderPier deixa de as gerir.";
+"finder.setup" = "Mostrar pasta de configuração do Finder";
+"finder.choose" = "Associar pasta de estado…";
+"finder.disconnect" = "Desassociar pasta de estado";
+"finder.message" = "Escolha a pasta Finder indicada pelo FolderPier.";
+"finder.copy" = "Copiar caminho original";
+"finder.title" = "Estado do FolderPier";
+"finder.invalid" = "Escolha uma pasta que contenha o ficheiro de estado do FolderPier.";

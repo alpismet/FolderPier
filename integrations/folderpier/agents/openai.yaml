@@ -1,0 +1,4 @@
+interface:
+  display_name: "FolderPier"
+  short_description: "Manage macOS folder links, transfers and offline catalogs"
+  default_prompt: "Use $folderpier to check my links and show any pending transfer before making changes."

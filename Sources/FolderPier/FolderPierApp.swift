@@ -15,7 +15,13 @@ struct FolderPierApp: App {
             CommandGroup(replacing: .newItem) {
                 Button(tr("add.title")) { model.request = LinkRequest(source: nil) }
                     .keyboardShortcut("n")
-                    .disabled(model.request != nil || model.saving || model.readFailed)
+                    .disabled(!model.canCreate)
+                Button(tr("tool.move")) { model.tool = .move }
+                    .keyboardShortcut("m", modifiers: [.command, .shift])
+                    .disabled(!model.canCreate)
+                Button(tr("tool.collect")) { model.tool = .collect }
+                    .keyboardShortcut("l", modifiers: [.command, .shift])
+                    .disabled(!model.canCreate)
             }
         }
         MenuBarExtra("FolderPier", systemImage: "folder.badge.gearshape") {
@@ -34,7 +40,13 @@ struct PierMenu: View {
             show()
             model.request = LinkRequest(source: nil)
         }
-        .disabled(model.request != nil || model.saving || model.readFailed)
+        .disabled(!model.canCreate)
+        if let transfer = model.transfer {
+            Button(tr("tool.review")) {
+                show()
+                model.tool = .review(transfer)
+            }
+        }
         if !model.entries.isEmpty && !model.readFailed {
             Divider()
             ForEach(model.entries.prefix(10)) { entry in

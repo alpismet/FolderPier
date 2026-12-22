@@ -88,7 +88,7 @@ public struct CollectionPair: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
-public enum CollectionAction: String, Sendable { case sync, pause, enable, forget }
+public enum CollectionAction: String, Sendable { case sync, pause, enable, forget, automatic }
 
 extension LinkLibrary {
     public func collect(_ pair: CollectionPair, preview: Bool = false) throws -> CollectionPair {
@@ -133,9 +133,10 @@ extension LinkLibrary {
             case .pause: pair.enabled = false
             case .enable: pair.enabled = true
             case .forget: pairs.remove(at: position)
-            case .sync: break
+            case .automatic where !pair.enabled: return pair
+            case .automatic, .sync: break
             }
-            if action == .sync || action == .enable {
+            if action == .sync || action == .enable || action == .automatic {
                 do { try pair.reconcile(preview: preview) }
                 catch {
                     if !preview {
@@ -146,7 +147,10 @@ extension LinkLibrary {
                     throw error
                 }
             }
-            if action != .forget { pairs[position] = pair }
+            if action != .forget {
+                if pairs[position] == pair { return pair }
+                pairs[position] = pair
+            }
             state.collections = pairs
             if !preview { try save(state) }
             return pair

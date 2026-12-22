@@ -30,7 +30,19 @@ struct LibraryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(18)
             }
         } detail: {
-            content
+            VStack(spacing: 0) {
+                if let job = model.transfer {
+                    HStack {
+                        Label(job.name, systemImage: "arrow.left.arrow.right.circle.fill")
+                            .lineLimit(1).font(.headline)
+                        Spacer()
+                        Button(tr("tool.review")) { model.tool = .review(job) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .padding(14).background(.tint.opacity(0.1))
+                }
+                content
+            }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(nsColor: .windowBackgroundColor))
                 .overlay {
@@ -42,7 +54,7 @@ struct LibraryView: View {
                 }
                 .dropDestination(for: URL.self) { urls, _ in
                     guard urls.count == 1, let url = urls.first, url.isFileURL,
-                          model.request == nil, !model.readFailed else { return false }
+                          model.canCreate else { return false }
                     model.request = LinkRequest(source: url)
                     return true
                 } isTargeted: { targeted = $0 }
@@ -53,15 +65,27 @@ struct LibraryView: View {
                             .help(tr("action.refresh")).keyboardShortcut("r")
                     }
                     ToolbarItem(placement: .primaryAction) {
+                        Menu {
+                            Button(tr("tool.move"), systemImage: "externaldrive.badge.plus") { model.tool = .move }
+                            Button(tr("tool.collect"), systemImage: "square.stack.3d.up") { model.tool = .collect }
+                            Divider()
+                            Button(tr("finder.setup"), systemImage: "folder") { model.finderSetup() }
+                        } label: { Label(tr("tool.more"), systemImage: "folder.badge.gearshape") }
+                            .disabled(!model.canCreate).help(tr("tool.more"))
+                    }
+                    ToolbarItem(placement: .primaryAction) {
                         Button(tr("add.title"), systemImage: "plus") {
                             model.request = LinkRequest(source: nil)
                         }
-                        .help(tr("add.title")).disabled(model.saving || model.readFailed)
+                        .help(tr("add.title")).disabled(!model.canCreate)
                     }
                 }
         }
         .sheet(item: $model.request) { request in
             LinkEditor(model: model, initialSource: request.source)
+        }
+        .sheet(item: $model.tool) { tool in
+            ToolSheet(model: model, tool: tool)
         }
         .alert(tr("error.title"), isPresented: .init(
             get: { model.problem != nil }, set: { if !$0 { model.problem = nil } }
@@ -81,7 +105,7 @@ struct LibraryView: View {
     private func category(_ filter: LibraryFilter, _ title: String) -> some View {
         Label(title, systemImage: filter.symbol)
             .lineLimit(1)
-            .badge(model.entries.filter(filter.matches).count)
+            .badge(model.count(for: filter))
             .tag(filter)
     }
 
@@ -96,7 +120,7 @@ struct LibraryView: View {
             } actions: {
                 Button(tr("action.refresh")) { model.refresh() }
             }
-        } else if model.entries.isEmpty && model.filter == .all {
+        } else if model.entries.isEmpty && model.collections.isEmpty && model.filter == .all {
             VStack(spacing: 14) {
                 PierArtwork().frame(width: 188, height: 136)
                 Text(tr("welcome.title")).font(.system(size: 26, weight: .semibold))
@@ -109,7 +133,12 @@ struct LibraryView: View {
                     Label(tr("add.title"), systemImage: "plus").frame(minWidth: 145)
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large).padding(.top, 8)
+                .disabled(!model.canCreate)
                 Text(tr("welcome.drop")).font(.callout).foregroundStyle(.secondary)
+                HStack(spacing: 18) {
+                    Button(tr("tool.move")) { model.tool = .move }
+                    Button(tr("tool.collect")) { model.tool = .collect }
+                }.buttonStyle(.link).disabled(!model.canCreate)
             }
             .padding(28)
         } else {
@@ -128,11 +157,17 @@ struct LibraryView: View {
                     .padding(7).frame(maxWidth: 220)
                     .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
                 }.padding(.horizontal, 24).padding(.vertical, 16)
-                if model.filtered.isEmpty {
+                let collections = model.filteredCollections
+                if model.filtered.isEmpty && collections.isEmpty {
                     ContentUnavailableView(tr("search.empty"), systemImage: "folder.badge.questionmark")
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 12) {
+                            if !collections.isEmpty {
+                                Text(tr("collection.title")).font(.headline)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                ForEach(collections) { pair in CollectionRow(pair: pair, model: model) }
+                            }
                             ForEach(model.filtered) { entry in LinkRow(entry: entry, model: model) }
                         }.padding(.horizontal, 24).padding(.bottom, 22)
                     }
@@ -167,12 +202,14 @@ private struct LinkRow: View {
                 }
                 Spacer()
                 if entry.problem == .missingLink {
-                    Button(tr("action.repair")) { model.repair(link) }.disabled(model.saving)
+                    Button(tr("action.repair")) { model.repair(link) }.disabled(!model.canCreate)
                 } else if entry.problem == nil {
                     Button(tr("action.open")) { model.open(link) }
                 }
                 Menu {
+                    Button(tr("tool.index")) { model.tool = .index(link) }
                     if entry.problem == nil {
+                        Button(tr("tool.return")) { model.tool = .bringBack(link) }.disabled(!model.canCreate)
                         Button(tr("action.reveal")) { NSWorkspace.shared.activateFileViewerSelecting([link.url]) }
                     }
                     Button(tr("action.copy")) {
@@ -180,7 +217,7 @@ private struct LinkRow: View {
                         NSPasteboard.general.setString(link.url.path, forType: .string)
                     }
                     Divider()
-                    Button(tr("action.forget")) { model.forgetting = link }.disabled(model.saving)
+                    Button(tr("action.forget")) { model.forgetting = link }.disabled(!model.canCreate)
                 } label: {
                     Label(tr("action.more"), systemImage: "ellipsis.circle")
                 }

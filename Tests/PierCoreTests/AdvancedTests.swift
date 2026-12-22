@@ -57,6 +57,102 @@ final class AdvancedTests: XCTestCase {
         }
     }
 
+    func testPreviewCannotApproveEditedSourceOrSymlink() async throws {
+        try await isolated { f in
+            let plan = try await f.library.move(f.source, to: f.destination, preview: true)
+            try Data([2]).write(to: f.item)
+            do {
+                _ = try await f.library.move(f.source, to: f.destination, expecting: plan.planID())
+                XCTFail("Stale approval")
+            } catch { XCTAssertEqual(error as? LinkProblem, .changed) }
+            let alias = f.root.appendingPathComponent("alias", isDirectory: true)
+            try files.createSymbolicLink(at: alias, withDestinationURL: f.source)
+            do {
+                _ = try await f.library.move(alias, to: f.destination, preview: true)
+                XCTFail("Moving a symlink would move its real target")
+            } catch { XCTAssertEqual(error as? LinkProblem, .unsafeTree) }
+            let snapshot = try await f.library.snapshot()
+            XCTAssertNil(snapshot.transfer)
+            XCTAssertFalse(files.fileExists(atPath: plan.output.path))
+        }
+    }
+
+    func testExternalRoundTripWithMetadata() async throws {
+        guard let path = ProcessInfo.processInfo.environment["FOLDERPIER_TEST_VOLUME"] else {
+            throw XCTSkip("Set FOLDERPIER_TEST_VOLUME to a second writable APFS volume")
+        }
+        try await isolated { f in
+            let mount = URL(fileURLWithPath: path, isDirectory: true)
+            let external = try files.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                         appropriateFor: mount, create: true)
+            defer { try? files.removeItem(at: external) }
+            XCTAssertNotEqual(try FolderAnchor(folder: f.source).volumeID,
+                              try FolderAnchor(folder: external).volumeID)
+            let name = "org.folderpier.fixture"
+            XCTAssertEqual(setxattr(f.item.path, name, "clip", 4, 0, 0), 0)
+            let original = try TreeManifest.scan(f.source)
+            let preview = try await f.library.move(f.source, to: external, preview: true)
+            let job = try await f.library.move(f.source, to: external, expecting: preview.planID())
+            XCTAssertEqual(try TreeManifest.scan(job.output), original)
+            try await f.library.resolve(job.id, action: .keep)
+            let back = try await f.library.bringBack(job.id)
+            try await f.library.resolve(back.id, action: .keep)
+            XCTAssertEqual(try TreeManifest.scan(f.source), original)
+            XCTAssertEqual(getxattr(f.item.path, name, nil, 0, 0, 0), 4)
+        }
+    }
+
+    func testUndoReturnRestoresManagedLink() async throws {
+        try await isolated { f in
+            let link = try await f.createLink()
+            let job = try await f.library.bringBack(link.id)
+            try await f.library.resolve(job.id, action: .undo)
+            let snapshot = try await f.library.snapshot()
+            XCTAssertEqual(snapshot.entries, [Entry(link)])
+            XCTAssertNil(snapshot.entries.first?.problem)
+            XCTAssertNil(snapshot.transfer)
+            XCTAssertEqual(try Data(contentsOf: f.item), Data("🎬".utf8))
+        }
+    }
+
+    func testPreparedCollisionOnRestartPreservesBothTrees() async throws {
+        try await isolated { f in
+            let manifest = try TreeManifest.scan(f.source)
+            var job = try await f.library.move(f.source, to: f.destination, preview: true)
+            try job.prepare(manifest)
+            try await f.library.save(LibraryState(transfer: job))
+            try files.createDirectory(at: job.output, withIntermediateDirectories: false)
+            let foreign = job.output.appendingPathComponent("keep")
+            try Data([7]).write(to: foreign)
+            let restarted = LinkLibrary(folder: f.store)
+            do {
+                try await restarted.resolve(job.id, action: .resume)
+                XCTFail("An existing destination must win")
+            } catch { XCTAssertEqual(error as? LinkProblem, .conflict) }
+            try await restarted.resolve(job.id, action: .abandon)
+            XCTAssertEqual(try TreeManifest.scan(f.source), manifest)
+            XCTAssertEqual(try TreeManifest.scan(job.stage), manifest)
+            XCTAssertEqual(try Data(contentsOf: foreign), Data([7]))
+        }
+    }
+
+    func testFinderExportIsOptInAndExcludesCatalog() async throws {
+        try await isolated { f in
+            let link = try await f.createLink()
+            _ = try await f.library.capture(link.id)
+            let directory = try await f.library.publishFinderStatus()
+            XCTAssertFalse(files.fileExists(atPath: directory.path))
+            try await f.library.publishFinderStatus(create: true)
+            let file = directory.appendingPathComponent("folderpier-status.json")
+            let rows = try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file))
+            XCTAssertEqual(rows, [["state": "available", "original": link.source.path, "path": link.url.path]])
+            try files.moveItem(at: f.source, to: f.root.appendingPathComponent("Elsewhere"))
+            try await f.library.publishFinderStatus()
+            let changed = try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file))
+            XCTAssertEqual(changed.first?["state"], "moved")
+        }
+    }
+
     func testRestartImmediatelyAfterSwap() async throws {
         try await isolated { f in
             let src = try FolderAnchor(folder: f.source)

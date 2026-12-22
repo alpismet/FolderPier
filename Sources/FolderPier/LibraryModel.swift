@@ -5,13 +5,13 @@ import PierCore
 enum LibraryFilter: Hashable {
     case all, available, offline, attention, drive(String)
 
-    func matches(_ entry: Entry) -> Bool {
+    func matches(_ problem: LinkProblem?, source: FolderAnchor) -> Bool {
         switch self {
         case .all: true
-        case .available: entry.problem == nil
-        case .offline: entry.problem == .offline
-        case .attention: entry.problem != nil && entry.problem != .offline
-        case .drive(let id): entry.link.source.volumeID == id
+        case .available: problem == nil
+        case .offline: problem == .offline
+        case .attention: problem != nil && problem != .offline
+        case .drive(let id): source.volumeID == id
         }
     }
 
@@ -31,10 +31,34 @@ struct LinkRequest: Identifiable {
     let source: URL?
 }
 
+enum Tool: Identifiable {
+    case move, collect, bringBack(FolderLink), index(FolderLink), review(Transfer)
+
+    var id: String {
+        switch self {
+        case .move: "tool.move"
+        case .collect: "tool.collect"
+        case .bringBack: "tool.return"
+        case .index: "tool.index"
+        case .review: "tool.review"
+        }
+    }
+}
+
 @MainActor @Observable
 final class LibraryModel {
-    private let library = LinkLibrary(folder: URL.applicationSupportDirectory
-        .appending(path: "FolderPier", directoryHint: .isDirectory))
+    let library = LinkLibrary()
+    private(set) var collections: [CollectionPair] = []
+    private(set) var collectionProblems: [String: LinkProblem] = [:]
+    private(set) var transfer: Transfer?
+    private var events: CollectionEvents?
+    private var watching: [String] = []
+    private var synchronizing = false
+    private var needsSync = false
+    var tool: Tool?
+    var canCreate: Bool {
+        tool == nil && request == nil && !saving && !readFailed && transfer == nil
+    }
 
     private(set) var entries: [Entry] = []
     private(set) var loading = true
@@ -48,11 +72,20 @@ final class LibraryModel {
     var forgetting: FolderLink?
 
     init() {
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.ismetalp.FolderPier.changed"), object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
         let volumeEvents = NSWorkspace.shared.notificationCenter
         for event in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
                       NSWorkspace.didRenameVolumeNotification, NSWorkspace.didWakeNotification] {
             volumeEvents.addObserver(forName: event, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.refresh() }
+                Task { @MainActor in
+                    self?.events = nil
+                    self?.watching = []
+                    self?.refresh()
+                }
             }
         }
         NotificationCenter.default.addObserver(
@@ -63,12 +96,31 @@ final class LibraryModel {
         refresh()
     }
 
+    func count(for category: LibraryFilter) -> Int {
+        let links = entries.filter { category.matches($0.problem, source: $0.link.source) }
+        let groups = collections.filter {
+            category.matches(collectionProblems[$0.id.uuidString], source: $0.source)
+        }
+        return links.count + groups.count
+    }
+
     var filtered: [Entry] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return entries.filter { entry in
             let link = entry.link
-            return (filter ?? .all).matches(entry) && (query.isEmpty ||
+            return (filter ?? .all).matches(entry.problem, source: link.source) && (query.isEmpty ||
                 [link.url.path, link.source.path, link.source.volumeName].contains {
+                    $0.localizedStandardContains(query)
+                })
+        }
+    }
+
+    var filteredCollections: [CollectionPair] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return collections.filter { pair in
+            let issue = collectionProblems[pair.id.uuidString]
+            return (filter ?? .all).matches(issue, source: pair.source) && (query.isEmpty ||
+                [pair.parent.path, pair.source.path, pair.source.volumeName].contains {
                     $0.localizedStandardContains(query)
                 })
         }
@@ -76,25 +128,69 @@ final class LibraryModel {
 
     var drives: [FolderAnchor] {
         var seen = Set<String>()
-        return entries.map(\.link.source).filter { seen.insert($0.volumeID).inserted }
+        return (entries.map(\.link.source) + collections.map(\.source)).filter { seen.insert($0.volumeID).inserted }
             .sorted { $0.volumeName.localizedStandardCompare($1.volumeName) == .orderedAscending }
     }
 
     func refresh() {
-        Task { await reload() }
+        Task {
+            await reload()
+            syncCollections()
+        }
     }
 
-    private func reload() async {
+    private func watchCollections() {
+        let paths = collections.filter { pair in
+            let issue = collectionProblems[pair.id.uuidString]
+            return pair.enabled && (issue == nil || issue == .conflict)
+        }.map(\.source.path).sorted()
+        guard paths != watching else { return }
+        events = nil
+        watching = []
+        if paths.isEmpty { return }
+        do {
+            events = try CollectionEvents(paths: paths) { [weak self] in
+                Task { @MainActor in self?.syncCollections() }
+            }
+            watching = paths
+        } catch { problem = .inaccessible }
+    }
+
+    private func syncCollections() {
+        guard !readFailed, transfer == nil, !collections.isEmpty else { return }
+        if synchronizing { needsSync = true; return }
+        synchronizing = true
+        Task {
+            defer { synchronizing = false }
+            repeat {
+                needsSync = false
+                for pair in collections where pair.enabled {
+                    do { _ = try await library.collection(pair.id, action: .automatic) }
+                    catch LinkProblem.offline, LinkProblem.moved, LinkProblem.differentVolume,
+                          LinkProblem.busy, LinkProblem.recovery, LinkProblem.notFound { continue }
+                    catch { problem = error as? LinkProblem ?? .inaccessible }
+                }
+                await reload()
+            } while needsSync && !readFailed && transfer == nil
+        }
+    }
+
+    func reload() async {
         revision += 1
         let expected = revision
         do {
-            let result = try await library.entries()
+            let result = try await library.snapshot()
             guard expected == revision else { return }
-            entries = result.sorted { $0.link.name.localizedStandardCompare($1.link.name) == .orderedAscending }
+            entries = result.entries.sorted { $0.link.name.localizedStandardCompare($1.link.name) == .orderedAscending }
+            collections = result.collections
+            collectionProblems = result.collectionProblems
+            transfer = result.transfer
+            watchCollections()
             if case .drive(let id) = filter, !drives.contains(where: { $0.volumeID == id }) {
                 filter = .all
             }
             readFailed = false
+            _ = try? await library.publishFinderStatus()
         } catch {
             guard expected == revision else { return }
             readFailed = true
@@ -119,6 +215,19 @@ final class LibraryModel {
 
     func forget(_ link: FolderLink) {
         change { try await self.library.forget(link.id) }
+    }
+
+    func update(_ pair: CollectionPair, _ action: CollectionAction) {
+        change { _ = try await self.library.collection(pair.id, action: action) }
+    }
+
+    func finderSetup() {
+        Task {
+            do {
+                let directory = try await library.publishFinderStatus(create: true)
+                NSWorkspace.shared.activateFileViewerSelecting([directory])
+            } catch { problem = error as? LinkProblem ?? .storage }
+        }
     }
 
     private func change(_ operation: @escaping @MainActor () async throws -> Void) {

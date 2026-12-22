@@ -13,13 +13,15 @@ private struct CommandSpec: Codable {
 
 private struct Commands: Encodable {
     let protocolVersion = 1
-    let invocation = "folderpier [--library DIRECTORY] [--apply] COMMAND [ARGUMENTS...]"
-    let writePolicy = "Changes require --apply before the command. Without it, writes are previews."
+    let invocation = "folderpier [--library DIRECTORY] [--apply [--expect PLAN_ID]] COMMAND [ARGUMENTS...]"
+    let writePolicy = "Changes require --apply before the command. Move and return also require --expect with the preview's result.planID. Use review to inspect the pending transfer."
     let operations: [String: CommandSpec] = [
         "help": .init(), "list": .init(), "drives": .init(), "status": .init(["linkID"]),
+        "finder": .init([], writes: true), "review": .init(),
         "link": .init(["sourceFolder", "parentFolder", "name"], writes: true),
         "repair": .init(["linkID"], writes: true), "forget": .init(["linkID"], writes: true),
         "open": .init(["linkID"], writes: true), "reveal": .init(["linkID"], writes: true),
+        "copy": .init(["linkID", "project|original"], writes: true),
         "move": .init(["sourceFolder", "destinationFolder"], writes: true),
         "return": .init(["linkID"], writes: true),
         "resolve": .init(["transferID", "resume|undo|keep|recycle|abandon"], writes: true),
@@ -52,7 +54,17 @@ private struct SearchResults: Encodable {
 
 private struct TransferResult: Encodable {
     let transfer: Transfer
-    let paths: [String]
+    let planID: String
+    let paths: [String: String]
+    let actions: [String]
+
+    init(_ job: Transfer, preview: Bool = false) throws {
+        transfer = job
+        planID = try job.planID()
+        paths = ["local": job.local.path, "output": job.output.path, "stage": job.stage.path,
+                 "backup": job.backup.path, "alternate": job.alternate.path]
+        actions = preview ? [] : job.actions.map(\.rawValue)
+    }
 }
 
 @main
@@ -86,11 +98,20 @@ struct Command {
         }
         let apply = args.first == "--apply"
         if apply { args = args.dropFirst() }
+        var expecting: String?
+        if args.first == "--expect" {
+            args = args.dropFirst()
+            guard apply, let value = args.popFirst(), value.count == 64, value.allSatisfy(\.isHexDigit)
+            else { throw LinkProblem.invalidRequest }
+            expecting = value
+        }
         let name = args.popFirst() ?? "help"
         let command = name == "--help" ? "help" : name
         let schema = Commands()
         guard let spec = schema.operations[command], spec.arguments.count == args.count,
-              !apply || spec.changesState else { throw LinkProblem.invalidRequest }
+              !apply || spec.changesState,
+              (expecting != nil) == (apply && ["move", "return"].contains(command))
+        else { throw LinkProblem.invalidRequest }
         let inputs = Array(args)
         let preview = spec.changesState && !apply
         let library = LinkLibrary(folder: store)
@@ -108,14 +129,30 @@ struct Command {
         switch command {
         case "help": try respond(schema)
         case "list": try await respond(library.snapshot())
+        case "review":
+            let job = try await library.snapshot().transfer
+            try respond(job.map { try TransferResult($0) })
+        case "finder":
+            if apply { try await library.publishFinderStatus(create: true) }
+            try await respond(library.finderDirectory.path)
         case "drives":
             let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil,
                                                                 options: .skipHiddenVolumes) ?? []
             try respond(volumes.compactMap { try? FolderAnchor(folder: $0) })
-        case "status", "reveal", "open":
+        case "status", "reveal", "open", "copy":
             let id = try identifier()
             guard let entry = try await library.entries().first(where: { $0.id == id })
             else { throw LinkProblem.notFound }
+            if command == "copy" {
+                guard ["project", "original"].contains(inputs[1]) else { throw LinkProblem.invalidRequest }
+                let path = inputs[1] == "project" ? entry.link.url.path : entry.link.source.path
+                if apply {
+                    NSPasteboard.general.clearContents()
+                    guard NSPasteboard.general.setString(path, forType: .string) else { throw LinkProblem.inaccessible }
+                }
+                try respond(path)
+                return
+            }
             if command != "status" {
                 if let issue = entry.problem { throw issue }
                 if apply {
@@ -138,9 +175,12 @@ struct Command {
             try respond(id)
         case "move", "return":
             let job: Transfer
-            if command == "move" { job = try await library.move(url(0), to: url(1), preview: preview) }
-            else { job = try await library.bringBack(identifier(), preview: preview) }
-            try respond(TransferResult(transfer: job, paths: job.paths))
+            if command == "move" {
+                job = try await library.move(url(0), to: url(1), preview: preview, expecting: expecting)
+            } else {
+                job = try await library.bringBack(identifier(), preview: preview, expecting: expecting)
+            }
+            try respond(TransferResult(job, preview: preview))
         case "resolve":
             guard let action = TransferAction(rawValue: inputs[1]) else { throw LinkProblem.invalidRequest }
             try await library.resolve(identifier(), action: action, preview: preview)
@@ -163,9 +203,13 @@ struct Command {
             let pair = try CollectionPair(source: FolderAnchor(folder: url(0)), parent: FolderAnchor(folder: url(1)))
             try await respond(library.collect(pair, preview: preview))
         case "collection":
-            guard let action = CollectionAction(rawValue: inputs[1]) else { throw LinkProblem.invalidRequest }
+            guard let action = CollectionAction(rawValue: inputs[1]), action != .automatic
+            else { throw LinkProblem.invalidRequest }
             try await respond(library.collection(identifier(), action: action, preview: preview))
         default: throw LinkProblem.invalidRequest
+        }
+        if apply && command != "open" && command != "reveal" {
+            _ = try? await library.publishFinderStatus()
         }
         if apply && store == LinkLibrary.defaultFolder {
             DistributedNotificationCenter.default().postNotificationName(

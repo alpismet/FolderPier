@@ -110,3 +110,10 @@
 "collection.paused" = "Paused";
 "collection.count" = "Managed links";
 "collection.detail" = "Existing links stay in Finder. FolderPier stops managing them.";
+"finder.setup" = "Show Finder Setup Folder";
+"finder.choose" = "Connect Status Folder…";
+"finder.disconnect" = "Disconnect Status Folder";
+"finder.message" = "Select the Finder folder shown by FolderPier.";
+"finder.copy" = "Copy Original Path";
+"finder.title" = "FolderPier status";
+"finder.invalid" = "Select a folder containing a FolderPier status file.";

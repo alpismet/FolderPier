@@ -110,3 +110,10 @@
 "collection.paused" = "Duraklatıldı";
 "collection.count" = "Yönetilen bağlantılar";
 "collection.detail" = "Bağlantılar Finder’da kalır. FolderPier onları yönetmeyi bırakır.";
+"finder.setup" = "Finder ayar klasörünü göster";
+"finder.choose" = "Durum klasörünü bağla…";
+"finder.disconnect" = "Durum klasörünün bağlantısını kes";
+"finder.message" = "FolderPier’ın gösterdiği Finder klasörünü seç.";
+"finder.copy" = "Kaynak yolunu kopyala";
+"finder.title" = "FolderPier durumu";
+"finder.invalid" = "FolderPier durum dosyasını içeren klasörü seç.";

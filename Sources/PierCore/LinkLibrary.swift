@@ -21,6 +21,16 @@ public struct LibrarySnapshot: Encodable, Sendable {
     public let entries: [Entry]
     public let transfer: Transfer?
     public let collections: [CollectionPair]
+    public let collectionProblems: [String: LinkProblem]
+
+    init(entries: [Entry], transfer: Transfer?, collections: [CollectionPair]) {
+        self.entries = entries
+        self.transfer = transfer
+        self.collections = collections
+        var problems = [String: LinkProblem]()
+        for pair in collections { problems[pair.id.uuidString] = pair.problem }
+        collectionProblems = problems
+    }
 }
 
 public actor LinkLibrary {
