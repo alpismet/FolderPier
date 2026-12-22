@@ -4,4 +4,5 @@ The permanent checkout tracks `main`. To resume on another Mac, clone the reposi
 
 | Area | Branch | Owner | State | Scope |
 | --- | --- | --- | --- | --- |
-| First public preview | `main` | alpismet | active | Native app, direct folder links, local catalog, translations and release checks |
+| 0.1.0 source preview | `main` | alpismet | integrated | App commit `8c59a42`. Eleven release tests passed, including a real external write and a two-image disk swap. Local app package verified on Apple silicon. |
+| Distribution | `main` | alpismet | kept | Developer ID signing, notarization and full compatibility checks remain open. |
