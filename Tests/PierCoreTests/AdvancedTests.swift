@@ -42,7 +42,9 @@ final class AdvancedTests: XCTestCase {
             let preview = try await f.library.move(f.source, to: f.destination, preview: true)
             XCTAssertFalse(files.fileExists(atPath: preview.output.path))
             let job = try await f.library.move(f.source, to: f.destination)
-            XCTAssertTrue(try f.source.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
+            XCTAssertFalse(try f.source.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
+            XCTAssertTrue(try files.contentsOfDirectory(atPath: f.source.path).isEmpty)
+            XCTAssertEqual(try Data(contentsOf: job.output.appendingPathComponent("café.txt")), Data("🎬".utf8))
             XCTAssertEqual(try Data(contentsOf: job.backup.appendingPathComponent("café.txt")), Data("🎬".utf8))
             let reopened = LinkLibrary(folder: f.store)
             let snapshot = try await reopened.snapshot()
@@ -74,6 +76,37 @@ final class AdvancedTests: XCTestCase {
             let snapshot = try await f.library.snapshot()
             XCTAssertNil(snapshot.transfer)
             XCTAssertFalse(files.fileExists(atPath: plan.output.path))
+        }
+    }
+
+    func testDiscardAndForgetOnDisposableImage() async throws {
+        guard let path = ProcessInfo.processInfo.environment["FOLDERPIER_TEST_VOLUME"],
+              ProcessInfo.processInfo.environment["FOLDERPIER_TEST_IMAGES"] == "1" else {
+            throw XCTSkip("Set up the disposable APFS test image")
+        }
+        try await isolated { f in
+            let mount = URL(fileURLWithPath: path, isDirectory: true)
+            let external = try files.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                         appropriateFor: mount, create: true)
+            defer { try? files.removeItem(at: external) }
+            let volume = try FolderAnchor(folder: external)
+            guard volume.volumeName == "FolderPierTests",
+                  volume.volumeID != (try FolderAnchor(folder: f.source)).volumeID
+            else { throw XCTSkip("Run only on the dedicated FolderPierTests volume") }
+            var job = try await f.library.move(f.source, to: external, preview: true)
+            try job.reserveStage()
+            try await f.library.save(LibraryState(transfer: job))
+            try Data("🎬".utf8.prefix(1)).write(to: job.stage.appendingPathComponent("café.txt"))
+            try await f.library.resolve(job.id, action: .discard)
+            let snapshot = try await f.library.snapshot()
+            XCTAssertNil(snapshot.transfer)
+            XCTAssertFalse(files.fileExists(atPath: job.stage.path))
+            let legacy = try FolderLink(source: FolderAnchor(folder: f.source), parent: volume,
+                                        name: "Legacy-" + UUID().uuidString)
+            try await f.library.add(legacy)
+            try await f.library.forget(legacy.id)
+            XCTAssertNil(try volume.open().childID(legacy.name))
+            XCTAssertEqual(try Data(contentsOf: f.item), Data("🎬".utf8))
         }
     }
 
@@ -180,13 +213,14 @@ final class AdvancedTests: XCTestCase {
     func testEditDuringReviewBlocksUnsafeUndo() async throws {
         try await isolated { f in
             let job = try await f.library.move(f.source, to: f.destination)
-            try Data([1]).write(to: f.item)
+            let moved = job.output.appendingPathComponent("café.txt")
+            try Data([1]).write(to: moved)
             do {
                 try await f.library.resolve(job.id, action: .undo)
                 XCTFail("Unverified copy")
             } catch { XCTAssertEqual(error as? LinkProblem, .changed) }
             try await f.library.resolve(job.id, action: .keep)
-            XCTAssertEqual(try Data(contentsOf: f.item), Data([1]))
+            XCTAssertEqual(try Data(contentsOf: moved), Data([1]))
         }
     }
 
@@ -200,6 +234,88 @@ final class AdvancedTests: XCTestCase {
             }
             try files.linkItem(at: f.item, to: f.source.appendingPathComponent("other"))
             XCTAssertThrowsError(try TreeManifest.scan(f.source))
+        }
+    }
+
+    func testDiscardChecksPartialBytesAndSource() async throws {
+        try await isolated { f in
+            var job = try await f.library.move(f.source, to: f.destination, preview: true)
+            XCTAssertNil(job.incompleteCopy)
+            try job.reserveStage()
+            try await f.library.save(LibraryState(transfer: job))
+            XCTAssertEqual(job.incompleteCopy, job.stage)
+            let item = job.stage.appendingPathComponent("café.txt")
+            try Data("🎬".utf8.prefix(2)).write(to: item)
+            let reopened = LinkLibrary(folder: f.store)
+            try await reopened.resolve(job.id, action: .discard, preview: true)
+            XCTAssertTrue(files.fileExists(atPath: item.path))
+            try Data([0, 1]).write(to: item)
+            XCTAssertThrowsError(try job.discardCopy(preview: true)) {
+                XCTAssertEqual($0 as? LinkProblem, .copyChanged)
+            }
+            try Data([0, 1]).write(to: f.item)
+            XCTAssertThrowsError(try job.discardCopy(preview: true)) {
+                XCTAssertEqual($0 as? LinkProblem, .sourceChanged)
+            }
+            try await reopened.resolve(job.id, action: .abandon)
+            XCTAssertTrue(files.fileExists(atPath: item.path))
+        }
+    }
+
+    func testPreparedDiscardCannotTrashSwappedOrForeignFolder() async throws {
+        try await isolated { f in
+            var job = try await f.library.move(f.source, to: f.destination, preview: true)
+            try job.prepare(TreeManifest.scan(f.source))
+            try job.discardCopy(preview: true)
+            let extra = job.stage.appendingPathComponent("unrelated")
+            try Data([12]).write(to: extra)
+            XCTAssertThrowsError(try job.discardCopy(preview: true))
+            try files.removeItem(at: extra)
+            var state = LibraryState(transfer: job)
+            let stale = job
+            try job.commit(into: &state)
+            XCTAssertNil(stale.incompleteCopy)
+            XCTAssertThrowsError(try stale.discardCopy(preview: true))
+        }
+    }
+
+    func testCatalogRevealRequiresLiveRegularFile() async throws {
+        try await isolated { f in
+            let link = try await f.createLink()
+            let preview = try await f.library.capture(link.id, preview: true)
+            let item = try XCTUnwrap(preview.items.first)
+            let live = try await f.library.revealURL(link.id, item: item)
+            XCTAssertEqual(live.standardizedFileURL.path, link.source.url.appendingPathComponent(item.path).path)
+            try files.moveItem(at: f.item, to: f.destination.appendingPathComponent("outside"))
+            try files.createSymbolicLink(at: f.item, withDestinationURL: f.destination.appendingPathComponent("outside"))
+            do {
+                _ = try await f.library.revealURL(link.id, item: item)
+                XCTFail("The saved entry no longer points to a regular file")
+            } catch { XCTAssertEqual(error as? LinkProblem, .changed) }
+        }
+    }
+
+    func testManagedFolderIsRealAndNeverRemovesUserFiles() async throws {
+        try await isolated { f in
+            let proposal = try FolderLink(source: FolderAnchor(folder: f.source),
+                                          parent: FolderAnchor(folder: f.destination), name: "3")
+            let link = try await f.library.show(proposal, connect: false)
+            XCTAssertTrue(link.isFolder)
+            XCTAssertFalse(try link.mounted())
+            XCTAssertFalse(try link.url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
+            try await f.library.forget(link.id, preview: true)
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: link.url.path)
+            let foreign = link.url.appendingPathComponent("foreign")
+            try Data([7]).write(to: foreign)
+            do {
+                try await f.library.forget(link.id)
+                XCTFail("Refuse to forget a nonempty directory")
+            } catch { XCTAssertEqual(error as? LinkProblem, .conflict) }
+            XCTAssertEqual(try Data(contentsOf: foreign), Data([7]))
+            try files.removeItem(at: foreign)
+            try await f.library.forget(link.id)
+            XCTAssertFalse(files.fileExists(atPath: link.url.path))
+            XCTAssertEqual(try Data(contentsOf: f.item), Data("🎬".utf8))
         }
     }
 
@@ -248,7 +364,7 @@ final class AdvancedTests: XCTestCase {
             let result = try await restarted.snapshot()
             XCTAssertNil(result.transfer)
             XCTAssertEqual(result.entries.count, 1)
-            XCTAssertEqual(try Data(contentsOf: f.item), Data("🎬".utf8))
+            XCTAssertEqual(try Data(contentsOf: job.output.appendingPathComponent("café.txt")), Data("🎬".utf8))
             XCTAssertEqual(try Data(contentsOf: parked.appendingPathComponent("café.txt")), Data("🎬".utf8))
         }
     }
@@ -303,6 +419,7 @@ final class AdvancedTests: XCTestCase {
             try Data([2]).write(to: f.source.appendingPathComponent("clip"))
             let second = try await f.library.collection(pair.id, action: .sync)
             XCTAssertEqual(second.conflicts.count, 1)
+            XCTAssertFalse(files.fileExists(atPath: f.destination.appendingPathComponent("clip").path))
             XCTAssertEqual(try Data(contentsOf: local), Data([7]))
             try files.removeItem(at: f.source.appendingPathComponent("clip"))
             _ = try await f.library.collection(pair.id, action: .sync)

@@ -17,11 +17,8 @@ struct FolderPierApp: App {
                 Button(tr("add.title")) { model.request = LinkRequest(source: nil) }
                     .keyboardShortcut("n")
                     .disabled(!model.canCreate)
-                Button(tr("tool.move")) { model.tool = .move }
+                Button(tr("tool.move")) { model.request = LinkRequest(source: nil, move: true) }
                     .keyboardShortcut("m", modifiers: [.command, .shift])
-                    .disabled(!model.canCreate)
-                Button(tr("tool.collect")) { model.tool = .collect }
-                    .keyboardShortcut("l", modifiers: [.command, .shift])
                     .disabled(!model.canCreate)
                 Button(tr("image.add")) { model.tool = .image }
                     .disabled(!model.canCreate)

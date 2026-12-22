@@ -24,6 +24,16 @@ for localization in Sources/FolderPier/Resources/*.lproj; do
     ditto "$localization" "$extension/Contents/Resources/$(basename "$localization")"
 done
 codesign --force --sign - --options runtime --entitlements FinderExtension/FolderPierFinder.entitlements "$extension"
+if [[ "$(xcrun --show-sdk-version | cut -d. -f1)" -ge 26 ]]; then
+    fs="$app/Contents/Extensions/FolderPierFS.appex"
+    mkdir -p "$fs/Contents/MacOS" "$fs/Contents/Resources"
+    xcrun swiftc -O -swift-version 5 -parse-as-library -application-extension -framework FSKit \
+        -target "$(uname -m)-apple-macosx26.0" FileSystemExtension/*.swift Sources/PierCore/MountIdentity.swift \
+        -o "$fs/Contents/MacOS/FolderPierFS"
+    install -m 644 FileSystemExtension/Info.plist "$fs/Contents/Info.plist"
+    install -m 644 FileSystemExtension/LICENSE.txt "$fs/Contents/Resources/LICENSE.txt"
+    codesign --force --sign - --options runtime --entitlements FileSystemExtension/FolderPierFS.entitlements "$fs"
+fi
 swift Scripts/DrawIcon.swift "$icons"
 iconutil --convert icns --output "$resources/FolderPier.icns" "$icons"
 offline="$PWD/.build/Offline.iconset"

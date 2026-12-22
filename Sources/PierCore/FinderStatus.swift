@@ -21,7 +21,7 @@ extension LinkLibrary {
             let snapshot = try snapshot()
             var records = snapshot.entries.map { entry in
                 FinderRecord(path: entry.link.url.path, original: entry.link.source.path,
-                             state: entry.problem?.rawValue ?? "available")
+                             state: entry.problem?.rawValue ?? (entry.link.isFolder && !entry.mounted ? "disconnected" : "available"))
             }
             for pair in snapshot.collections {
                 let state = pair.problem

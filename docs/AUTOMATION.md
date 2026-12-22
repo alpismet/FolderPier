@@ -38,7 +38,7 @@ folderpier [--library /absolute/directory] [--apply [--expect PLAN_ID]] COMMAND 
 | --- | --- |
 | `help` | Operation names, ordered arguments and change flags |
 | `drives` | Visible local volumes with usable identifiers |
-| `list` | `entries[].link`, optional `problem`, `images[].folder`, `images[].sourceAvailable`, `collections`, `collectionProblems` by ID and optional `transfer` |
+| `list` | `entries[].link`, `entries[].mounted`, optional `problem`, `images[].folder`, `images[].sourceAvailable`, `collections`, `collectionProblems` by ID and optional `transfer` |
 | `status LINK_ID` | A freshly checked entry. A missing `problem` means available |
 | `review` | Pending transfer with named paths, plan ID and possible actions, or `null` |
 | `search LINK_ID\|all QUERY` | Saved matches with capture dates. Pass an empty query for all names |
@@ -47,22 +47,28 @@ folderpier [--library /absolute/directory] [--apply [--expect PLAN_ID]] COMMAND 
 
 | Invocation | Effect of applying |
 | --- | --- |
-| `link SOURCE PARENT NAME` | Create or register a whole-folder link |
+| `link SOURCE PARENT NAME` | Reserve an empty, read-only project directory. Connect separately with `mount` |
 | `image-add IMAGE PARENT NAME` | Inspect an unmounted, dedicated APFS `.sparseimage` read-only and create the initial offline catalog at an unused path |
 | `image IMAGE_ID ACTION` | Run `connect`, `disconnect`, `showDrive`, `hideDrive` or `forget` |
-| `repair LINK_ID` | Recreate a verified missing link |
-| `forget LINK_ID` | Drop the record and its catalog, keeping the link |
+| `mount LINK_ID` / `unmount LINK_ID` | Connect or disconnect a managed project directory. Mounting requires the enabled FSKit extension on macOS 26+ |
+| `forget LINK_ID` | Remove the verified empty directory or trash a matching legacy shortcut along with clearing its record and catalog. The original stays on disk |
+| `forget-record LINK_ID` | Legacy shortcuts only. Drop the record and catalog, keeping the shortcut |
 | `open LINK_ID` | Open the checked original in Finder |
 | `reveal LINK_ID` | Select the project link in Finder |
 | `copy LINK_ID project\|original` | Replace the clipboard with the selected path. Preview returns just the path in `result` |
 | `move SOURCE DESTINATION_PARENT` | Copy, verify, exchange and leave a review |
 | `return LINK_ID` | Copy back and leave a review |
-| `resolve TRANSFER_ID ACTION` | Attempt `resume`, `undo`, `keep`, `recycle` or `abandon` according to the [journal phase](GUIDE.md#recover-a-transfer) |
+| `resolve TRANSFER_ID ACTION` | Attempt `resume`, `undo`, `keep`, `recycle`, `discard` or `abandon` according to the [journal phase](GUIDE.md#recover-a-transfer) |
 | `capture LINK_ID` | Save or refresh a filename catalog |
 | `clear LINK_ID` | Remove the saved filename catalog |
-| `collect SOURCE PARENT` | Create a collection of immediate child links |
-| `collection PAIR_ID ACTION` | Run `sync`, `pause`, `enable` or `forget` |
+| `collection PAIR_ID ACTION` | Check legacy shortcuts with `sync`, `pause`, `enable` or `forget` |
 | `finder` | Publish the status folder and return its path |
+
+### Managed folders in 1.2
+
+Check for `mount` and `forget-record` in `help` before using this preview. Older versions create symlinks. A missing `problem` means the source passed its checks. Confirm `mounted: true` separately before using a managed project path. Complete transfer review before mounting. Only a connected FSKit folder exposes the source in place.
+
+`review` reports `paths.incomplete` when a journal identifies a copy before exchange. Preview `resolve ID discard`, check the exact path and get approval to move it to Trash. Applying repeats the checks. `abandon` retains the files. A previously closed journal cannot prove ownership of leftover files.
 
 ### Image folders
 
@@ -114,4 +120,4 @@ If the result is `changed`, inspect a fresh preview. For `offline`, `differentVo
 python3 Scripts/test-cli.py
 ```
 
-The tests use disposable folders and an isolated library. They cover discovery, link lifecycle, offline search, stale approvals, transfer review, return and collection ownership. Clipboard and Finder actions are previewed to avoid changing the desktop.
+The tests use disposable folders and an isolated library. They cover discovery, link lifecycle, offline search, stale approvals, transfer review, return and rejection of obsolete shortcut creation. Clipboard and Finder actions are previewed to avoid changing the desktop.

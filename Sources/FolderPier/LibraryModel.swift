@@ -29,17 +29,16 @@ enum LibraryFilter: Hashable {
 struct LinkRequest: Identifiable {
     let id = UUID()
     let source: URL?
+    var move = false
 }
 
 enum Tool: Identifiable {
     case image
-    case move, collect, bringBack(FolderLink), index(FolderLink), review(Transfer)
+    case bringBack(FolderLink), index(FolderLink), review(Transfer)
 
     var id: String {
         switch self {
         case .image: "image.add"
-        case .move: "tool.move"
-        case .collect: "tool.collect"
         case .bringBack: "tool.return"
         case .index: "tool.index"
         case .review: "tool.review"
@@ -213,23 +212,12 @@ final class LibraryModel {
         loading = false
     }
 
-    func add(_ link: FolderLink) async throws {
-        guard !saving else { throw LinkProblem.busy }
-        saving = true
-        defer { saving = false }
-        try await library.add(link)
-        filter = .all
-        search = ""
-        await reload()
-        request = nil
+    func setMounted(_ link: FolderLink, connected: Bool) {
+        change { try await self.library.setMounted(link.id, connected: connected) }
     }
 
-    func repair(_ link: FolderLink) {
-        change { try await self.library.repair(link.id) }
-    }
-
-    func forget(_ link: FolderLink) {
-        change { try await self.library.forget(link.id) }
+    func forget(_ link: FolderLink, remove: Bool) {
+        change { try await self.library.forget(link.id, removePresentation: remove) }
     }
 
     func update(_ pair: CollectionPair, _ action: CollectionAction) {
@@ -296,5 +284,9 @@ extension LinkProblem {
 }
 
 extension Entry {
-    var status: String { tr("status." + (problem?.rawValue ?? "available")) }
+    var status: String {
+        if let problem { return tr("status." + problem.rawValue) }
+        if !link.isFolder { return tr("folder.legacy") }
+        return tr(mounted ? "folder.connected" : "folder.ready")
+    }
 }

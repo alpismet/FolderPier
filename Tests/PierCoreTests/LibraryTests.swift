@@ -37,7 +37,7 @@ final class LibraryTests: XCTestCase {
             XCTAssertEqual(reloaded.count, 1)
             XCTAssertEqual(reloaded.first?.id, link.id)
             XCTAssertNil(reloaded.first?.problem)
-            try await library.forget(link.id)
+            try await library.forget(link.id, removePresentation: false)
             let empty = try await library.entries()
             XCTAssertTrue(empty.isEmpty)
             XCTAssertNoThrow(try link.inspect())

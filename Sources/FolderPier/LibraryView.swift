@@ -66,8 +66,7 @@ struct LibraryView: View {
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Menu {
-                            Button(tr("tool.move"), systemImage: "externaldrive.badge.plus") { model.tool = .move }
-                            Button(tr("tool.collect"), systemImage: "square.stack.3d.up") { model.tool = .collect }
+                            Button(tr("tool.move"), systemImage: "externaldrive.badge.plus") { model.request = LinkRequest(source: nil, move: true) }
                             Button(tr("image.add"), systemImage: "folder.badge.plus") { model.tool = .image }
                             Divider()
                             Button(tr("finder.setup"), systemImage: "folder") { model.finderSetup() }
@@ -83,7 +82,7 @@ struct LibraryView: View {
                 }
         }
         .sheet(item: $model.request) { request in
-            LinkEditor(model: model, initialSource: request.source)
+            LinkEditor(model: model, initialSource: request.source, moving: request.move)
         }
         .sheet(item: $model.tool) { tool in
             if case .image = tool { ImageEditor(model: model) }
@@ -97,10 +96,15 @@ struct LibraryView: View {
         .alert(tr("forget.title"), isPresented: .init(
             get: { model.forgetting != nil }, set: { if !$0 { model.forgetting = nil } }
         ), presenting: model.forgetting) { link in
-            Button(tr("action.forget"), role: .destructive) { model.forget(link) }
+            Button(tr(link.isFolder ? "forget.folder" : "forget.shortcut"), role: .destructive) {
+                model.forget(link, remove: true)
+            }
+            if !link.isFolder {
+                Button(tr("forget.record")) { model.forget(link, remove: false) }
+            }
             Button(tr("action.cancel"), role: .cancel) {}
         } message: { link in
-            Text(link.name + "\n" + tr("forget.detail"))
+            Text(link.url.path + "\n\n" + tr(link.isFolder ? "forget.folderInfo" : "forget.detail") + "\n" + link.source.path)
         }
     }
 
@@ -138,8 +142,7 @@ struct LibraryView: View {
                 .disabled(!model.canCreate)
                 Text(tr("welcome.drop")).font(.callout).foregroundStyle(.secondary)
                 HStack(spacing: 18) {
-                    Button(tr("tool.move")) { model.tool = .move }
-                    Button(tr("tool.collect")) { model.tool = .collect }
+                    Button(tr("tool.move")) { model.request = LinkRequest(source: nil, move: true) }
                 }.buttonStyle(.link).disabled(!model.canCreate)
             }
             .padding(28)
@@ -187,7 +190,7 @@ private struct LinkRow: View {
     private var link: FolderLink { entry.link }
     private var tone: Color {
         switch entry.problem {
-        case nil: .teal
+        case nil: entry.mounted ? .teal : .secondary
         case .offline: .secondary
         default: .orange
         }
@@ -201,19 +204,25 @@ private struct LinkRow: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(link.name).font(.headline).lineLimit(1).truncationMode(.middle).help(link.name)
-                    Label(entry.status, systemImage: entry.problem == nil ? "checkmark.circle.fill" : "circle.dotted")
+                    Label(entry.status, systemImage: entry.mounted ? "checkmark.circle.fill" : "circle.dotted")
                         .foregroundStyle(tone).font(.callout)
                 }
                 Spacer()
-                if entry.problem == .missingLink {
-                    Button(tr("action.repair")) { model.repair(link) }.disabled(!model.canCreate)
+                if link.isFolder {
+                    Button(tr("folder.files")) { model.tool = .index(link) }
+                    if entry.problem == nil {
+                        Button(tr(entry.mounted ? "folder.disconnect" : "folder.connect")) {
+                            model.setMounted(link, connected: !entry.mounted)
+                        }.disabled(!model.canCreate)
+                    }
                 } else if entry.problem == nil {
                     Button(tr("action.open")) { model.open(link) }
                 }
                 Menu {
-                    Button(tr("tool.index")) { model.tool = .index(link) }
+                    if !link.isFolder { Button(tr("tool.index")) { model.tool = .index(link) } }
+                    if link.isFolder && entry.problem == nil { Button(tr("action.open")) { model.open(link) } }
                     if entry.problem == nil {
-                        Button(tr("tool.return")) { model.tool = .bringBack(link) }.disabled(!model.canCreate)
+                        Button(tr("tool.return")) { model.tool = .bringBack(link) }.disabled(!model.canCreate || entry.mounted)
                         Button(tr("action.reveal")) { NSWorkspace.shared.activateFileViewerSelecting([link.url]) }
                     }
                     Button(tr("action.copy")) {
@@ -221,7 +230,7 @@ private struct LinkRow: View {
                         NSPasteboard.general.setString(link.url.path, forType: .string)
                     }
                     Divider()
-                    Button(tr("action.forget")) { model.forgetting = link }.disabled(!model.canCreate)
+                    Button(tr("action.forget")) { model.forgetting = link }.disabled(!model.canCreate || entry.mounted)
                 } label: {
                     Label(tr("action.more"), systemImage: "ellipsis.circle")
                 }
@@ -230,7 +239,7 @@ private struct LinkRow: View {
             }
             Divider()
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
-                path(tr("path.link"), link.url.path, "link")
+                path(tr("tool.parent"), link.url.path, link.isFolder ? "folder" : "link")
                 path(link.source.volumeName, link.source.path, "externaldrive")
             }
             if let problem = entry.problem {

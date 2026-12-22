@@ -4,6 +4,7 @@ public enum LinkProblem: String, Error, Sendable, CaseIterable, Codable {
     case offline, differentVolume, moved, inaccessible, missingLink, conflict
     case invalidName, recursiveLink, unsupportedVolume, alreadyListed, storage, busy
     case unsafeTree, noSpace, changed, recovery, cancelled, budget, notFound, invalidRequest
+    case extensionRequired, mountFailed, disconnectFirst, copyChanged, sourceChanged
 }
 
 public struct FolderAnchor: Codable, Hashable, Sendable {
@@ -60,7 +61,9 @@ public struct FolderLink: Identifiable, Codable, Hashable, Sendable {
     public let parent: FolderAnchor
     public let name: String
 
-    public var url: URL { parent.url.appendingPathComponent(name, isDirectory: false) }
+    public internal(set) var directoryID: UInt64?
+    public var isFolder: Bool { directoryID != nil }
+    public var url: URL { parent.url.appendingPathComponent(name, isDirectory: isFolder) }
 
     public init(source: FolderAnchor, parent: FolderAnchor, name: String, id: UUID = UUID()) throws {
         try Self.validate(name)
@@ -96,17 +99,14 @@ public struct FolderLink: Identifiable, Codable, Hashable, Sendable {
     func inspect() throws {
         try Self.validate(name)
         _ = try source.open()
+        if isFolder {
+            _ = try mounted()
+            return
+        }
         let directory = try parent.open()
         guard try directory.destination(of: name) == source.path else {
             throw LinkProblem.conflict
         }
-    }
-
-    func create() throws {
-        try Self.validate(name)
-        _ = try source.open()
-        let directory = try parent.open()
-        try directory.link(name: name, target: source.path)
     }
 }
 
@@ -127,9 +127,11 @@ public struct Entry: Identifiable, Hashable, Sendable, Encodable {
     public var id: UUID { link.id }
     public let link: FolderLink
     public let problem: LinkProblem?
+    public let mounted: Bool
 
     public init(_ link: FolderLink) {
         self.link = link
+        mounted = link.isFolder && (try? link.mounted()) == true
         do {
             try link.inspect()
             problem = nil

@@ -64,6 +64,27 @@ public struct OfflineIndex: Codable, Sendable {
 }
 
 extension LinkLibrary {
+    /// An offline catalog is for display only. Recheck each path component
+    /// on the live source before asking Finder to reveal a selected item.
+    public func revealURL(_ id: UUID, item: OfflineIndex.Item) throws -> URL {
+        let link = try read().link(id)
+        try link.inspect()
+        var location = link.source.url
+        let components = item.path.components(separatedBy: "/")
+        for (i, name) in components.enumerated() {
+            guard !name.isEmpty, !name.hasPrefix(".") else { throw LinkProblem.invalidName }
+            location = location.appendingPathComponent(name, isDirectory: false)
+            let data = try location.resourceValues(forKeys: [.isSymbolicLinkKey, .volumeUUIDStringKey,
+                                                             .isDirectoryKey, .isRegularFileKey])
+            let folder = i + 1 < components.count || item.directory
+            guard data.isSymbolicLink == false, data.volumeUUIDString == link.source.volumeID,
+                  folder ? data.isDirectory == true : data.isRegularFile == true
+            else { throw LinkProblem.changed }
+        }
+        try link.inspect()
+        return location
+    }
+
     private func indexFile(_ id: UUID) -> URL {
         folder.appendingPathComponent(id.uuidString + ".index")
     }

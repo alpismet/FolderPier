@@ -20,9 +20,12 @@ FOLDERPIER_TEST_IMAGES=1 swift test -c release
 FOLDERPIER_TEST_VOLUME="/Volumes/Test SSD" swift test -c release
 ```
 
+For an end-to-end file system test, install the current local build and enable its file system extension in System Settings on macOS 26+. Run `FOLDERPIER_TEST_FSKIT=1 python3 Scripts/test-cli.py` to check a disposable folder through mount, file creation, disconnect and removal. The normal CLI suite skips this case. No test approves an extension or changes Finder settings.
+
 ## Code map
 
-- `Sources/PierCore` owns identity checks, links, collection reconciliation, transfer recovery, offline metadata and the shared library.
+- `FileSystemExtension` builds the optional FSKit module from Apple’s MIT-licensed passthrough sample.
+- `Sources/PierCore` owns identity checks, managed folders, legacy shortcut checks, transfer recovery, offline metadata and the shared library.
 - `Sources/FolderPier` owns SwiftUI, system events and localized presentation. Keep English, Turkish and European Portuguese keys aligned.
 - `Sources/PierCLI` owns JSON parsing and serialization. Keep protocol 1 consumers working when adding commands.
 - `FinderExtension` reads a separate status file through a folder the user selects. Test actual badge display separately from compiling the extension.

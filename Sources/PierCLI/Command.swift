@@ -21,15 +21,15 @@ private struct Commands: Encodable {
         "image-add": .init(["sparseImage", "projectParent", "name"], writes: true),
         "image": .init(["imageID", "connect|disconnect|showDrive|hideDrive|forget"], writes: true),
         "link": .init(["sourceFolder", "parentFolder", "name"], writes: true),
-        "repair": .init(["linkID"], writes: true), "forget": .init(["linkID"], writes: true),
+        "mount": .init(["linkID"], writes: true), "unmount": .init(["linkID"], writes: true),
+        "forget-record": .init(["linkID"], writes: true), "forget": .init(["linkID"], writes: true),
         "open": .init(["linkID"], writes: true), "reveal": .init(["linkID"], writes: true),
         "copy": .init(["linkID", "project|original"], writes: true),
         "move": .init(["sourceFolder", "destinationFolder"], writes: true),
         "return": .init(["linkID"], writes: true),
-        "resolve": .init(["transferID", "resume|undo|keep|recycle|abandon"], writes: true),
+        "resolve": .init(["transferID", "resume|undo|keep|recycle|discard|abandon"], writes: true),
         "capture": .init(["linkID"], writes: true), "clear": .init(["linkID"], writes: true),
         "search": .init(["linkID|all", "query"], writes: false),
-        "collect": .init(["sourceFolder", "parentFolder"], writes: true),
         "collection": .init(["pairID", "sync|enable|pause|forget"], writes: true)
     ]
 }
@@ -63,8 +63,10 @@ private struct TransferResult: Encodable {
     init(_ job: Transfer, preview: Bool = false) throws {
         transfer = job
         planID = try job.planID()
-        paths = ["local": job.local.path, "output": job.output.path, "stage": job.stage.path,
+        var locations = ["local": job.local.path, "output": job.output.path, "stage": job.stage.path,
                  "backup": job.backup.path, "alternate": job.alternate.path]
+        if let copy = job.incompleteCopy { locations["incomplete"] = copy.path }
+        paths = locations
         actions = preview ? [] : job.actions.map(\.rawValue)
     }
 }
@@ -175,12 +177,16 @@ struct Command {
         case "link":
             let link = try FolderLink(source: FolderAnchor(folder: url(0)), parent: FolderAnchor(folder: url(1)),
                                       name: inputs[2])
-            try await library.add(link, preview: preview)
-            try respond(link)
-        case "repair", "forget", "clear":
+            try await respond(library.show(link, connect: false, preview: preview))
+        case "mount", "unmount":
             let id = try identifier()
-            if command == "repair" { try await library.repair(id, preview: preview) }
-            if command == "forget" { try await library.forget(id, preview: preview) }
+            try await library.setMounted(id, connected: command == "mount", preview: preview)
+            try respond(id)
+        case "forget", "forget-record", "clear":
+            let id = try identifier()
+            if command != "clear" {
+                try await library.forget(id, preview: preview, removePresentation: command == "forget")
+            }
             if command == "clear" { try await library.clearIndex(id, preview: preview) }
             try respond(id)
         case "move", "return":
@@ -209,9 +215,6 @@ struct Command {
                 }
             }
             try respond(results)
-        case "collect":
-            let pair = try CollectionPair(source: FolderAnchor(folder: url(0)), parent: FolderAnchor(folder: url(1)))
-            try await respond(library.collect(pair, preview: preview))
         case "collection":
             guard let action = CollectionAction(rawValue: inputs[1]), action != .automatic
             else { throw LinkProblem.invalidRequest }

@@ -1,5 +1,7 @@
 """Exercise the packaged JSON contract against isolated paths. No Finder windows."""
 import json
+import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -14,14 +16,19 @@ if len(sys.argv) > 1:
 
 class CommandTests(unittest.TestCase):
     def setUp(self):
-        workspace = tempfile.TemporaryDirectory(prefix="FolderPier-CLI-")
-        self.addCleanup(workspace.cleanup)
-        self.root = Path(workspace.name).resolve()
+        self.root = Path(tempfile.mkdtemp(prefix="FolderPier-CLI-")).resolve()
+        self.addCleanup(self.cleanup_workspace)
         self.store = self.root / "library"
         self.project = self.root / "Film Studio"
         self.drive = self.root / "Media"
         self.project.mkdir()
         self.drive.mkdir()
+
+    def cleanup_workspace(self):
+        # If a module failed to disconnect, never descend into the live mount.
+        if (self.project / "Connected").is_mount():
+            self.fail(f"Test mount still active in {self.root}. Kept the entire workspace.")
+        shutil.rmtree(self.root)
 
     def call(self, *args, error=None):
         proc = subprocess.run([EXECUTABLE, "--library", self.store, *args],
@@ -65,24 +72,48 @@ class CommandTests(unittest.TestCase):
         self.assertFalse(self.store.exists())
         self.assertEqual(image.read_bytes(), b"preview only")
 
+    @unittest.skipUnless(os.environ.get("FOLDERPIER_TEST_FSKIT") == "1", "Requires enabled FSKit module")
+    def test_native_folder_read_write_disconnect(self):
+        path = self.project / "Connected"
+        (self.drive / "sample.txt").write_text("one")
+        uid = self.call("--apply", "link", self.drive, self.project, path.name)["id"]
+        inode = path.stat().st_ino
+        try:
+            self.call("--apply", "mount", uid)
+            self.assertTrue(self.call("status", uid)["mounted"])
+            self.assertFalse(path.is_symlink())
+            self.assertEqual((path / "sample.txt").read_text(), "one")
+            (path / "new.txt").write_text("two")
+            self.assertEqual((self.drive / "new.txt").read_text(), "two")
+        finally:
+            if self.call("status", uid)["mounted"]:
+                self.call("--apply", "unmount", uid)
+            self.assertEqual(path.stat().st_ino, inode)
+        self.assertFalse(self.call("status", uid)["mounted"])
+        self.assertEqual(list(path.iterdir()), [])
+        self.call("--apply", "forget", uid)
+        self.assertFalse(path.exists())
+        self.assertEqual((self.drive / "new.txt").read_text(), "two")
+
     def test_existing_link_and_catalog(self):
         link = self.project / "2"
         uid = self.call("--apply", "link", self.drive, self.project, "2")["id"]
-        self.assertTrue(link.is_symlink())
+        self.assertFalse(link.is_symlink())
+        self.assertTrue(link.is_dir())
+        self.assertFalse(self.call("status", uid)["mounted"])
+        self.call("mount", uid)
+        self.call("--apply", "unmount", uid)
         self.assertNotIn("problem", self.call("status", uid))
         self.call("open", uid)
         self.call("reveal", uid)
         copied = Path(self.call("copy", uid, "project"))
         self.assertEqual(copied.parent.resolve() / copied.name, link)
         self.assertEqual(Path(self.call("copy", uid, "original")).resolve(), self.drive)
-        (link / "café.txt").write_text("clip")
+        (self.drive / "café.txt").write_text("clip")
         self.assertEqual((self.drive / "café.txt").read_text(), "clip")
         self.call("--apply", "capture", uid)
         path = Path(self.call("--apply", "finder")) / "folderpier-status.json"
-        self.assertEqual(json.loads(path.read_text())[0]["state"], "available")
-        link.unlink()
-        self.assertEqual(self.call("status", uid)["problem"], "missingLink")
-        self.call("--apply", "repair", uid)
+        self.assertEqual(json.loads(path.read_text())[0]["state"], "disconnected")
         self.drive.rename(self.root / "Moved")
         matches = self.call("search", "all", "café")[0]["matches"]
         self.assertEqual(len(matches), 1)
@@ -90,7 +121,7 @@ class CommandTests(unittest.TestCase):
         self.call("--apply", "clear", uid)
         self.assertFalse(self.call("search", uid, "café"))
         self.call("--apply", "forget", uid)
-        self.assertTrue(link.is_symlink())
+        self.assertFalse(link.exists())
         self.assertEqual(json.loads(path.read_text()), [])
 
     def test_transfer_confirmation_and_return(self):
@@ -106,7 +137,9 @@ class CommandTests(unittest.TestCase):
         self.assertIsNone(self.call("review"))
         plan = self.call(*args)["planID"]
         job = self.call("--apply", "--expect", plan, *args)
-        self.assertTrue(local.is_symlink())
+        self.assertFalse(local.is_symlink())
+        self.assertEqual(list(local.iterdir()), [])
+        self.assertEqual((self.drive / "3" / "Take.mov").read_bytes(), b"take B")
         self.assertEqual(job, self.call("review"))
         uid = job["transfer"]["id"]
         self.call("resolve", uid, "undo")
@@ -119,23 +152,10 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(item.read_bytes(), b"take B")
         self.assertFalse(self.call("list")["entries"])
 
-    def test_collection_actions_preserve_unmanaged_items(self):
-        (self.project / "taken").write_bytes(b"local")
-        (self.drive / "taken").write_bytes(b"drive")
-        pair = self.call("collect", self.drive, self.project)
-        self.assertEqual(pair["conflicts"], ["taken"])
-        pair_id = self.call("--apply", "collect", self.drive, self.project)["id"]
-        self.assertEqual(self.call("list")["collectionProblems"][pair_id], "conflict")
-        args = ("--apply", "collection", pair_id)
-        self.assertFalse(self.call(*args, "pause")["enabled"])
-        (self.drive / "added").mkdir()
-        self.assertTrue(self.call(*args, "enable")["enabled"])
-        self.assertTrue((self.project / "added").is_symlink())
-        self.call(*args, "sync")
-        self.call(*args, "forget")
-        self.assertTrue((self.project / "added").is_symlink())
-        self.assertEqual((self.project / "taken").read_bytes(), b"local")
-        self.assertFalse(self.call("list")["collections"])
+    def test_legacy_creation_is_unavailable(self):
+        self.call("--apply", "collect", self.drive, self.project, error="invalidRequest")
+        self.call("--apply", "repair", "id", error="invalidRequest")
+        self.assertEqual(list(self.project.iterdir()), [])
 
 
 if __name__ == "__main__":

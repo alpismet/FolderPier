@@ -4,7 +4,7 @@
 
 # Proje aynı yerde, dosyalar seçtiğin diskte
 
-Mac’inde `Projeler/Stüdyo` klasörünü açtığında `1`, `2` ve `3` klasörlerini birlikte görürsün. `1` Mac’te kalır. `2` ve `3` harici SSD’ye bağlıysa içlerine kaydettiğin yeni dosyalar doğrudan SSD’ye yazılır. Disk çıkınca FolderPier bu klasörleri soluk gösterir. Bağlantılar projende kalır.
+Projendeki `1` Mac’te kalırken `2` ve `3` başka bir diskte depolanabilir. **1.2 önizlemesi** yeni işlemlerde gerçek bir proje klasörü oluşturur. Finder’da dosyaları yerinde göstermek için macOS 26 veya üstü ve etkin bir FolderPier dosya sistemi uzantısı gerekir.
 
 ## Mac’te kurulum
 
@@ -21,18 +21,18 @@ Uygulamayı kalıcı kullanmak için `.build/FolderPier.app` dosyasını Uygulam
 
 ## Hangi işlem sana uygun?
 
-- **Dosyalar zaten SSD’deyse** ⌘N ile **Klasör bağla** penceresini aç. Kaynak olarak SSD’deki `2` klasörünü, bağlantının görüneceği yer olarak `Stüdyo` klasörünü seç. Adı `2` olsun. Aynısını `3` için yap.
-- **Dosyalar hâlâ Mac’teyse** açık dosyaları kapat, bağımsız yedeğini kontrol et ve ⇧⌘M ile **Diske taşı** seçeneğini kullan. Kaynak olarak `Stüdyo/2`, hedef olarak SSD’deki üst klasörü seç. Kopya doğrulanınca proje yolu bağlantıya dönüşür. İşlem sonunda asıl kopyanın konumunu kaydet. İki kopyayı da tutmak Mac’te yer açmaz.
-- **Klasörü Mac’e almak için** bağlantı menüsündeki **Geri getir** seçeneğini kullan. Harici kopya kalır.
-- **Disk takılı değilken arama yapmak için** disk takılıyken **Çevrimdışı katalog** oluştur. Kayıt zamanı, dosya adları ve boyutları Mac’te kalır. Dosyayı açmak için diski bağla.
-- **İçeriği bağla** seçeneği görünür alt öğelere tek tek bağlantı kurar. Doğrudan hedef klasörde oluşturduğun dosyalar orada kalır. Otomatik güncelleme için uygulamanın açık olması gerekir.
+**Yeni bağlantı** (⌘N) içinde iki yön var.
 
-> [!IMPORTANT]
-> Bağlantının içinden sildiğin dosya asıl konumundan da silinir. **Kaydı unut** yalnızca uygulamadaki kaydı ve kataloğu kaldırır. Disklere farklı adlar ver. Finder aynı yolu kullanan başka bir diske yazabilir. Taşıma iki tarafta da yazılabilir APFS gerektirir.
+- **Var olanı burada göster** ile önce SSD’deki `2` klasörünü, sonra projendeki `Stüdyo` klasörünü seç. Dosyalar yerinde kalır.
+- **Taşı ve burada depola** ile önce projendeki `Stüdyo/3` klasörünü, sonra diskteki üst klasörü seç. Yolları, boyutu ve öğe sayısını incele. Aktarım iki tarafta da yazılabilir APFS gerektirir. Yedeği saklarsan Mac’te yer kaplamaya devam eder.
+
+**Finder’a bağla** için Sistem Ayarları → Genel → Giriş Öğeleri ve Uzantılar → Dosya Sistemi Uzantıları bölümünü kontrol et. Yerel imza etkinleştirmeye yetmeyebilir. Bağlanmadan hazırlanan klasör boş görünür. **Dosyalar** üzerinden listeye ve asıl klasöre ulaşabilirsin. Çevrimdışı arama için kataloğu kaydet. Diski çıkarmadan önce bağlantıyı kes.
+
+**Projeden kaldır** ile eski kısayolu Çöp Sepeti’ne taşıyabilir veya yalnız kaydı unutabilirsin. Kaynak diskteki dosyalar kalır. **Geri getir** işlemi dosyaları projeye kopyalar. Yarım kalan aktarımda **Aktarımı incele** yolunu aç. Geçici kopya doğrulanabiliyorsa **Yarım kopyayı Çöp Sepeti’ne taşı** seçeneğini kullan. Kaydı kapatırsan dosyalar yerinde kalır.
 
 ## Finder’da açılır klasörler
 
-1.1 önizlemesinde **Disk görüntüsünden klasör ekle** ile her klasöre ayrı bir APFS `.sparseimage` seç. Görüntü sana ait, tek bölümlü ve bağlantısı kesilmiş olmalı. Projede kullanılmayan bir ad seç. **Bağla** ile yeşil rozetli klasörü Finder’da genişlet. Kaydettiğin dosyalar görüntünün bulunduğu diske yazılır.
+Ayrı bir seçenek olarak **Disk görüntüsünden klasör ekle** ile her klasöre ayrı bir APFS `.sparseimage` seç. Görüntü sana ait, tek bölümlü ve bağlantısı kesilmiş olmalı. Projede kullanılmayan bir ad seç. **Bağla** ile yeşil rozetli klasörü Finder’da genişlet. Kaydettiğin dosyalar görüntünün bulunduğu diske yazılır.
 
 Klasörün **…** menüsünden kaynak disk etiketini açabilirsin. Finder’da liste başlığına sağ tıkla ve **Etiketler** sütununu aç. Etiket yalnızca ana klasöre eklenir. Finder bağlı klasörü hâlâ bir disk olarak tanır. Konumlar’da önceki bir kayıt kaldıysa o satıra sağ tıklayıp **Kenar Çubuğundan Sil** seçeneğini kullan.
 

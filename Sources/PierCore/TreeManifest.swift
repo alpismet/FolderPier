@@ -58,9 +58,15 @@ struct TreeManifest: Equatable, Sendable {
         return result
     }
 
-    func copy(from root: URL, to stage: URL) throws {
+    func copy(from root: URL, to stage: URL, existingRoot: UInt64? = nil) throws {
+        if let existingRoot {
+            guard try DirectoryHandle(path: stage.path).inode == existingRoot,
+                  try FileManager.default.contentsOfDirectory(atPath: stage.path).isEmpty
+            else { throw LinkProblem.changed }
+        }
         for item in items {
             try Task.checkCancellation()
+            if item.path.isEmpty && existingRoot != nil { continue }
             let source = root.appendingPathComponent(item.path)
             let target = stage.appendingPathComponent(item.path)
             if item.directory {
@@ -85,7 +91,7 @@ struct TreeManifest: Equatable, Sendable {
         }
     }
 
-    private static func stream(_ url: URL, into output: FileHandle? = nil) throws -> Data {
+    static func stream(_ url: URL, into output: FileHandle? = nil, limit: Int64 = .max) throws -> Data {
         let fd = Darwin.open(url.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
         guard fd >= 0 else { throw LinkProblem.inaccessible }
         let input = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
@@ -93,7 +99,9 @@ struct TreeManifest: Equatable, Sendable {
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw LinkProblem.unsafeTree }
         var hash = SHA256()
-        while let data = try input.read(upToCount: 1024 * 1024), !data.isEmpty {
+        var remaining = limit
+        while remaining > 0, let data = try input.read(upToCount: Int(min(1024 * 1024, remaining))), !data.isEmpty {
+            remaining -= Int64(data.count)
             try Task.checkCancellation()
             hash.update(data: data)
             try output?.write(contentsOf: data)
@@ -120,6 +128,9 @@ struct TreeManifest: Equatable, Sendable {
         var result: [String: Data] = [:]
         for raw in names.split(separator: 0) {
             let name = String(decoding: raw.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+            // macOS may add or regenerate these per-object access records on
+            // copy. Never strip them. Verify all portable attributes normally.
+            if name == "com.apple.macl" || name == "com.apple.provenance" { continue }
             let size = getxattr(url.path, name, nil, 0, 0, XATTR_NOFOLLOW)
             guard (0...16_777_216).contains(size) else { throw LinkProblem.unsafeTree }
             var value = Data(count: size)

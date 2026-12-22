@@ -8,7 +8,7 @@ private struct Record: Decodable {
 
     var badge: String {
         switch state {
-        case "available", "offline": return state
+        case "available", "offline", "disconnected": return state
         default: return "attention"
         }
     }
@@ -25,6 +25,7 @@ final class FolderPierFinder: FIFinderSync {
         super.init()
         for (id, symbol, label) in [
             ("available", "checkmark.circle.fill", "status.available"),
+            ("disconnected", "circle.dotted", "folder.ready"),
             ("offline", "externaldrive.badge.xmark", "status.offline"),
             ("attention", "exclamationmark.triangle.fill", "sidebar.attention")
         ] {

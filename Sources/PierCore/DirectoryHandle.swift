@@ -41,6 +41,20 @@ final class DirectoryHandle {
         }
     }
 
+    func makeDirectory(_ name: String, mode: mode_t) throws -> UInt64 {
+        try FolderLink.validate(name)
+        guard mkdirat(descriptor, name, mode) == 0 else {
+            throw errno == EEXIST ? LinkProblem.conflict : LinkProblem.inaccessible
+        }
+        guard let inode = try childID(name) else { throw LinkProblem.changed }
+        return inode
+    }
+
+    func removeEmpty(_ name: String, inode: UInt64) throws {
+        guard try childID(name) == inode,
+              unlinkat(descriptor, name, AT_REMOVEDIR) == 0 else { throw LinkProblem.conflict }
+    }
+
     func destination(of name: String) throws -> String {
         var buffer = [UInt8](repeating: 0, count: Int(PATH_MAX))
         let count = readlinkat(descriptor, name, &buffer, buffer.count)
@@ -54,12 +68,5 @@ final class DirectoryHandle {
         guard count < buffer.count, let path = String(bytes: buffer.prefix(count), encoding: .utf8)
         else { throw LinkProblem.conflict }
         return path
-    }
-
-    func link(name: String, target: String) throws {
-        // symlinkat fails atomically on any existing entry, including a dangling symlink.
-        guard symlinkat(target, descriptor, name) == 0 else {
-            throw errno == EEXIST ? LinkProblem.conflict : LinkProblem.inaccessible
-        }
     }
 }

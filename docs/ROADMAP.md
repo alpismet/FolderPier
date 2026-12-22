@@ -10,6 +10,7 @@ FolderPier 1.0 is available as source for local builds. The distribution checkli
 | 0.2 · Move and return | APFS staging, manifest verification, plan matching, exclusive publication, atomic local exchange, retained original and recovery journal |
 | 0.3 · Offline use | Opt-in bounded catalogs, offline search, immediate-child collections, ownership checks and event-driven comparisons |
 | 1.0 · Integration | English, Turkish and European Portuguese, optional Finder Sync extension, 20 JSON operations, agent skill and MIT source distribution |
+| 1.2 · Folder preview | Two directions, reserved project directories, experimental FSKit module, checked removal and interrupted-copy disposal |
 
 ## Verified during development
 
@@ -27,4 +28,4 @@ FolderPier 1.0 is available as source for local builds. The distribution checkli
 
 ## Boundaries
 
-FolderPier uses ordinary macOS symbolic links. The app can verify identities before its own operations. Preventing an arbitrary app from following a reused mount path would require an intermediary filesystem or control over mounting. That would change how links work when FolderPier is closed. This release keeps regular symlinks and documents the risk. Separate qualification is needed for network shares and cloud sync providers.
+New connections use a real project directory. Verify the file system extension on the target Mac before relying on in-place access. Finder controls sidebar and eject affordances. Offline name trees in Finder still require dedicated images. Legacy shortcuts can still follow reused paths. Network shares and cloud-managed placeholders need separate qualification.

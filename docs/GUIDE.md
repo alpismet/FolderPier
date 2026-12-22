@@ -13,19 +13,23 @@ Studio/
 └── Renders   →   /Volumes/Studio SSD/Renders
 ```
 
-For an existing folder on the drive, press **⌘N**. Choose the folder on the SSD first, then Studio as the link's parent. Review both locations and select **Create Link**. Repeat for the other folder. The parent must exist and the name must be free, or already be an identical link.
+Press **⌘N → Show an existing folder here**. Choose Footage on the SSD, then Studio as its parent. The name must be free. Existing folders are never merged. For the other direction, use **Move and store here**.
 
-A save inside Footage writes to the drive. Deleting a file inside Footage deletes the corresponding file on the drive. **Forget Link** removes its library record and saved catalog. The link itself stays on disk.
+**Finder setup** requires macOS 26+, a build with the macOS 26+ SDK and a permitted FolderPier FSKit extension. Check System Settings → General → Login Items & Extensions → File System Extensions. Enable FolderPier only if you trust the build. Local signing may prevent activation. A separate Finder Sync badge extension cannot provide file access.
+
+When disconnected the project path is a reserved, empty, read-only directory. **Open original** opens the actual disk folder. **Files** shows names and sizes in FolderPier. If you choose to prepare without the extension, use **Connect in Finder** later. With FSKit active the app requests a non-browsable mount. Finder controls the icon, eject control and sidebar. The exact appearance remains unverified. Test with disposable data first.
+
+Changes in a connected folder affect the original. To remove an entry, disconnect and choose **Remove from project**. FolderPier removes only its verified empty directory. For an older shortcut, choose **Move shortcut to Trash** to remove the shortcut and record, or **Forget record only** to keep the shortcut. Both choices leave the source untouched.
 
 ### When a drive disappears
 
-Eject through macOS after closing open files. The app dims unavailable folders and keeps their names and drive information. Reconnect at the same path and press **⌘R** if needed. If a folder moved, permissions changed or a different drive took the name, inspect both paths before proceeding. **Recreate Link** is only available for a missing link with a verified original.
+Close open files and disconnect in FolderPier before ejecting through macOS. The app dims unavailable folders and keeps their names and drive information. Reconnect at the same path and press **⌘R** if needed. If a folder moved, permissions changed or a different drive took the name, inspect both paths before proceeding.
 
 The app checks the volume UUID and directory identity. Other apps can follow standard symbolic links directly, including when a different disk takes the same path. Give disks distinct names. If a disk is renamed, reconnect it under the original name or create a fresh link at an unused path after verifying the files.
 
 ## Expandable folders in Finder
 
-The 1.1 preview can present a dedicated disk image at an unused folder path. Use this when you want Finder list view to expand the same row both online and offline. Each managed folder needs its own user-owned, unencrypted, single-volume APFS `.sparseimage`. You can store several images on one physical drive. Existing symbolic links and ordinary folders are never converted automatically.
+The separate image workflow can present a dedicated disk image at an unused folder path. Use this when you want Finder list view to expand the same row both online and offline. Each managed folder needs its own user-owned, unencrypted, single-volume APFS `.sparseimage`. You can store several images on one physical drive. Existing symbolic links and ordinary folders are never converted automatically.
 
 1. Start with a test project and a spare image. For example, this command creates an empty image in your home folder. To store the data on an SSD, create the image there instead. Keep a separate backup.
 
@@ -50,8 +54,8 @@ The 1.1 preview can present a dedicated disk image at an unused folder path. Use
 1. Back up the project separately and close editors and sync tools writing to it.
 2. Choose **Move to Drive** with **⇧⌘M**. Pick a regular folder you own and an existing destination parent on writable local APFS. The new folder will have the original name.
 3. Review the paths, size and item count. FolderPier checks the estimated space and rejects incompatible trees. Applying a changed plan requires a fresh review.
-4. FolderPier copies into a temporary directory, compares file hashes, names, permissions and extended attributes, then publishes the copy and exchanges the project directory with a link. The retained original sits beside the link under `.folderpier-<transfer ID>`.
-5. Open **Review Transfer**. Save the retained path and verify the project with your usual tools. Editing either copy may disable undo and backup disposal. Choose one outcome below.
+4. FolderPier copies into a temporary directory, compares file hashes, names, permissions and portable extended attributes, then publishes the copy and exchanges the project directory with a reserved directory. The system can regenerate `com.apple.macl` and `com.apple.provenance` so their values are excluded from equality checks. The retained original sits beside the project directory under `.folderpier-<transfer ID>`.
+5. Open **Review Transfer**. Save the retained path and inspect the destination directly before connecting in Finder. Editing either copy may disable undo and backup disposal. Choose one outcome below.
 
 | Decision | Consequence |
 | --- | --- |
@@ -59,7 +63,7 @@ The 1.1 preview can present a dedicated disk image at an unused folder path. Use
 | Undo Transfer | Restores the previous layout after verifying both copies. The additional copy remains on disk. |
 | Move Backup to Trash | Available for an outward move. Verifies both copies again, then asks macOS to trash the retained original. Emptying the Trash is a separate decision. |
 
-**Bring Back** is in the link's actions menu. It copies into the project, replaces the link with a real directory and leaves the drive copy intact. Undoing a return restores the link and leaves the new local copy at the staging path. Finish the current review before starting a new transfer.
+**Bring Back** is in the link's actions menu. It copies into the project, replaces the disconnected project location with the verified files and leaves the drive copy intact. Undoing a return restores the previous project location and leaves the new local copy at the staging path. Finish the current review before starting a new transfer.
 
 ### Supported data
 
@@ -71,8 +75,8 @@ After an interruption, reopen the app and choose **Review Transfer**, or run `fo
 
 | Journal phase | Next step |
 | --- | --- |
-| `copying` | The project path has not switched. Inspect the partial stage. **Close Record** releases the journal and keeps the files. |
-| `prepared` | **Resume** rechecks the verified copy or completes the journal after an exchange. **Close Record** is allowed only before the exchange. A copy may already be visible at the destination. |
+| `copying` | The project path has not switched. Review the exact staging path. **Trash incomplete copy** rechecks the original, copy identity, paths and bytes. **Keep files and close** leaves files in place and releases the journal. |
+| `prepared` | **Resume** rechecks the verified copy or completes the journal after an exchange. Discarding a verified copy or closing the record is allowed only before the exchange. A copy may already be visible at the destination. |
 | `review` | Check where the project opens and choose an outcome from the table above. |
 | `undoing` | **Resume** completes the rollback. If the exchange has yet to happen and verification fails, **Keep Both** can close the review. |
 | `recycling` | Inspect the retained path and Trash. **Resume** retries the previously chosen disposal. **Keep Both** stops further disposal attempts. |
@@ -83,11 +87,9 @@ If verification reports a change, preserve both copies and compare them independ
 
 Choose **Offline Catalog** from a link's menu and capture while connected. The timestamp identifies the snapshot. Search matches partial paths. A capture skips hidden items and symbolic links, stays on the same volume and avoids descending into packages. Each link gets up to 8 MiB of metadata. If a refresh exceeds the limit, the previous capture remains. Clear the catalog to remove it.
 
-## Link contents
+## Legacy collections
 
-Press **⇧⌘L** to project visible immediate children into a separate folder. Select disjoint locations outside other managed trees. Review conflicting names first. FolderPier skips occupied names. Removing a source child can remove its corresponding managed link after ownership checks. Unavailable sources are never interpreted as an empty folder.
-
-The app rescans while running, including on drive events. **Pause** suspends automatic updates. **Sync** runs one comparison. Forgetting the collection leaves existing links in place. A file created directly in the destination stays there. Use a whole-folder link to route every new file to the drive.
+Older collections remain visible. A scan checks existing shortcuts for conflicts. FolderPier no longer creates, replaces or deletes collection items. Forgetting a collection stops tracking its entries.
 
 ## Finder badges
 
@@ -102,6 +104,6 @@ The extension depends on macOS accepting the local build. Finder decides which b
 
 ## What is stored locally
 
-Under `~/Library/Application Support/FolderPier/`, `links.json` stores the library, volume and folder identities, collections and any pending transfer. Back up the library before upgrading. The app reads versions 1 through 3. It writes version 3 while image folders are registered and version 2 otherwise. Use the same version of the app and CLI. Version 1.0 cannot read a version 3 library.
+Under `~/Library/Application Support/FolderPier/`, `links.json` stores the library, volume and folder identities, collections and any pending transfer. Back up the library before upgrading. The app reads versions 1 through 4. Managed directories and their transfers require version 4. Keep the app and CLI on the same build. Older releases cannot open version 4.
 
 Optional `.index` files store paths, sizes, dates and item types. The optional `Finder/folderpier-status.json` stores paths and last reported states. Disconnecting the extension drops its access bookmark. The app keeps refreshing the local projection while that directory exists. The app uses local file APIs. An external AI service may have its own data handling, so inspect what you share with it.

@@ -13,6 +13,27 @@ struct LibraryState: Codable {
         return link
     }
 
+    var currentVersion: Int {
+        if links.contains(where: \.isFolder) || transfer?.usesFolder == true { return 4 }
+        return (images ?? []).isEmpty ? 2 : 3
+    }
+
+    func validateNew(_ link: FolderLink) throws {
+        try requireIdle()
+        guard !links.contains(where: { $0.url.path == link.url.path || $0.id == link.id })
+        else { throw LinkProblem.alreadyListed }
+        guard !(collections ?? []).contains(where: { $0.parent == link.parent })
+        else { throw LinkProblem.conflict }
+        guard !(images ?? []).contains(where: {
+            $0.encloses(link.source) || $0.encloses(link.parent) || $0.url.path == link.url.path
+        }) else { throw LinkProblem.conflict }
+        try link.checkCycle(among: links)
+        guard !links.contains(where: {
+            $0.isFolder && (link.parent.url.pathComponents.starts(with: $0.url.pathComponents) ||
+                link.source.url.pathComponents.starts(with: $0.url.pathComponents))
+        }) else { throw LinkProblem.conflict }
+    }
+
     func requireIdle() throws {
         if transfer != nil { throw LinkProblem.recovery }
     }
@@ -54,50 +75,16 @@ public actor LinkLibrary {
 
     public func entries() throws -> [Entry] { try snapshot().entries }
 
-    public func add(_ link: FolderLink, preview: Bool = false) throws {
+    public func forget(_ id: UUID, preview: Bool = false, removePresentation: Bool = true) throws {
         try locked(preview: preview) {
             var state = try read()
-            try state.requireIdle()
-            guard !state.links.contains(where: { $0.url.path == link.url.path || $0.id == link.id })
-            else { throw LinkProblem.alreadyListed }
-            guard !(state.collections ?? []).contains(where: { $0.parent == link.parent })
-            else { throw LinkProblem.conflict }
-            guard !(state.images ?? []).contains(where: {
-                $0.encloses(link.source) || $0.encloses(link.parent) || $0.url.path == link.url.path
-            }) else { throw LinkProblem.conflict }
-            try link.checkCycle(among: state.links)
-            let issue = Entry(link).problem
-            if let issue, issue != .missingLink { throw issue }
-            if preview { return }
-            state.links.append(link)
-            try save(state)
-            if issue == nil { return }
-            do { try link.create() }
-            catch {
-                state.links.removeLast()
-                try save(state)
-                throw error
-            }
-        }
-    }
-
-    public func repair(_ id: UUID, preview: Bool = false) throws {
-        try locked(preview: preview) {
-            let state = try read()
             try state.requireIdle()
             let link = try state.link(id)
-            try link.checkCycle(among: state.links)
-            let issue = Entry(link).problem
-            guard issue == .missingLink else { throw issue ?? LinkProblem.conflict }
-            if !preview { try link.create() }
-        }
-    }
-
-    public func forget(_ id: UUID, preview: Bool = false) throws {
-        try locked(preview: preview) {
-            var state = try read()
-            try state.requireIdle()
-            _ = try state.link(id)
+            if removePresentation {
+                try link.removePresentation(preview: preview)
+            } else if link.isFolder {
+                throw LinkProblem.invalidRequest
+            }
             if preview { return }
             try discardIndex(id)
             state.links.removeAll { $0.id == id }
@@ -108,7 +95,7 @@ public actor LinkLibrary {
     func read() throws -> LibraryState {
         do {
             var state = try JSONDecoder().decode(LibraryState.self, from: Data(contentsOf: file))
-            guard (1...3).contains(state.version),
+            guard (1...4).contains(state.version),
                   Set(state.links.map(\.id)).count == state.links.count else { throw LinkProblem.storage }
             for link in state.links {
                 try FolderLink.validate(link.name)
@@ -129,7 +116,7 @@ public actor LinkLibrary {
                     state.images?[i] = image
                 }
             }
-            state.version = (state.images ?? []).isEmpty ? 2 : 3
+            state.version = state.currentVersion
             return state
         } catch CocoaError.fileReadNoSuchFile {
             return LibraryState()
@@ -141,7 +128,7 @@ public actor LinkLibrary {
     func save(_ state: LibraryState) throws {
         do {
             var stored = state
-            stored.version = (state.images ?? []).isEmpty ? 2 : 3
+            stored.version = state.currentVersion
             let data = try JSONEncoder().encode(stored)
             try data.write(to: file, options: .atomic)
             let handle = try FileHandle(forWritingTo: file)
