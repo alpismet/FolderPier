@@ -7,6 +7,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "PierCore"),
+        .executableTarget(name: "PierCLI", dependencies: ["PierCore"]),
         .executableTarget(
             name: "FolderPier",
             dependencies: ["PierCore"],

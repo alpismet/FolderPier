@@ -4,7 +4,7 @@ import Foundation
 /// Pin the checked parent directory while inspecting or creating a child.
 /// Neither operation follows the final component of the link path.
 final class DirectoryHandle {
-    private let descriptor: Int32
+    let descriptor: Int32
     let inode: UInt64
 
     init(path: String) throws {
@@ -23,6 +23,23 @@ final class DirectoryHandle {
     }
 
     deinit { close(descriptor) }
+
+    func childID(_ name: String) throws -> UInt64? {
+        try FolderLink.validate(name)
+        var metadata = stat()
+        if fstatat(descriptor, name, &metadata, AT_SYMLINK_NOFOLLOW) == 0 { return metadata.st_ino }
+        guard errno == ENOENT else { throw LinkProblem.inaccessible }
+        return nil
+    }
+
+    func rename(_ name: String, to newName: String, exchange: Bool = false) throws {
+        try FolderLink.validate(name)
+        try FolderLink.validate(newName)
+        let flags = UInt32(exchange ? RENAME_SWAP : RENAME_EXCL)
+        guard renameatx_np(descriptor, name, descriptor, newName, flags) == 0 else {
+            throw errno == EEXIST ? LinkProblem.conflict : LinkProblem.inaccessible
+        }
+    }
 
     func destination(of name: String) throws -> String {
         var buffer = [UInt8](repeating: 0, count: Int(PATH_MAX))

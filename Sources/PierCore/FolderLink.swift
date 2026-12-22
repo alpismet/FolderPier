@@ -1,8 +1,9 @@
 import Foundation
 
-public enum LinkProblem: String, Error, Sendable, CaseIterable {
+public enum LinkProblem: String, Error, Sendable, CaseIterable, Codable {
     case offline, differentVolume, moved, inaccessible, missingLink, conflict
     case invalidName, recursiveLink, unsupportedVolume, alreadyListed, storage, busy
+    case unsafeTree, noSpace, changed, recovery, cancelled, budget, notFound, invalidRequest
 }
 
 public struct FolderAnchor: Codable, Hashable, Sendable {
@@ -61,10 +62,10 @@ public struct FolderLink: Identifiable, Codable, Hashable, Sendable {
 
     public var url: URL { parent.url.appendingPathComponent(name, isDirectory: false) }
 
-    public init(source: FolderAnchor, parent: FolderAnchor, name: String) throws {
+    public init(source: FolderAnchor, parent: FolderAnchor, name: String, id: UUID = UUID()) throws {
         try Self.validate(name)
         guard !source.contains(parent) else { throw LinkProblem.recursiveLink }
-        self.id = UUID()
+        self.id = id
         self.source = source
         self.parent = parent
         self.name = name
@@ -109,7 +110,7 @@ public struct FolderLink: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
-private extension FolderAnchor {
+extension FolderAnchor {
     func contains(_ other: FolderAnchor) -> Bool {
         if volumeID == other.volumeID && inode == other.inode { return true }
         let parts = url.pathComponents
@@ -122,7 +123,7 @@ private extension FolderAnchor {
     }
 }
 
-public struct Entry: Identifiable, Hashable, Sendable {
+public struct Entry: Identifiable, Hashable, Sendable, Encodable {
     public var id: UUID { link.id }
     public let link: FolderLink
     public let problem: LinkProblem?
