@@ -1,29 +1,30 @@
-# Road to 1.0
+# Release readiness
 
-FolderPier lets a project span multiple drives. A project folder on the Mac can contain ordinary local folders and links to folders on other disks. The project keeps its structure when a drive is disconnected.
+[Home](../README.md) · [Guide](GUIDE.md) · [Contributing](../CONTRIBUTING.md)
 
-## 0.1 · Direct folder links
+FolderPier 1.0 is available as source for local builds. The distribution checklist below tracks what still needs hardware, system approval or signing.
 
-- Choose an existing folder and a parent directory for its link. Preview both paths before creating anything. Keep one directory link for each project folder so new children follow the same route.
-- Keep a local library of names, paths and volume identities. Represent availability in text as well as color. Refresh on launch, system volume events, activation and manual request.
-- Make existing entries, changed targets, disconnected drives and lost access distinct. Recreate missing links only after an explicit request. Preserve foreign entries and offline records.
-- Build a keyboard-accessible Mac window and menu bar controls, test light and dark appearances, and ship English and Turkish with a translation parity check.
-- Gate the preview on isolated filesystem tests, a clean build and a packaged app smoke test. Describe remaining risks in the README.
+| Milestone | Implemented in source |
+| --- | --- |
+| 0.1 · Folder links | Native library, drag and drop, volume and folder identity checks, open, reveal, repair, menu bar and drive events |
+| 0.2 · Move and return | APFS staging, manifest verification, plan matching, exclusive publication, atomic local exchange, retained original and recovery journal |
+| 0.3 · Offline use | Opt-in bounded catalogs, offline search, immediate-child collections, ownership checks and event-driven comparisons |
+| 1.0 · Integration | English, Turkish and European Portuguese, optional Finder Sync extension, 20 JSON operations, agent skill and MIT source distribution |
 
-## 0.2 · Safe relocation and return
+## Verified during development
 
-- Add explicit Move to Drive and Bring Back actions with a preflight for free space, read-only media, file packages, extended attributes, ACLs, hard links and cycles. Reject unsupported cases before copying.
-- Stage a copy on the destination. Detect source edits during copying, compare complete manifests and file contents, and recheck identity at commit. Use a recoverable journal and exclusive renames. Retain the original for rollback until the user confirms the result.
-- Test cancellation, full volumes, sleep, termination at each transition, concurrent changes and power loss. Every restart must offer a deterministic recovery path with at least one verified copy.
+- Apple silicon release tests ran with a physical secondary APFS volume and two disposable disk images. The scenarios cover a cross-volume round trip with metadata, reconnection, another drive at the same path, offline search and collection behavior.
+- Recovery tests exercise interrupted copying, a collision before publication, a restart after an exchange, both sides of undo and a simulated completed backup disposal. Other checks cover cancellation, capacity rejection, edited copies, library migration and translations.
+- The packaged CLI ran in an isolated library. Tests cover its JSON contract, previews, changed plans, collections, transfers, saved search and Finder status export.
+- The local app, helper and embedded extension passed ad hoc signature checks. Turkish keyboard navigation was checked on the welcome screen and in the three creation sheets. A separate Intel build compiled the app and CLI, and the extension passed type checking for Intel.
 
-## 0.3 · Offline browsing and managed collections
+## Before distributing a stable installer
 
-- Offer an opt-in, per-folder filename index with a last-seen timestamp, local search, a clear-index action and an explicit space budget. Never index through a nested symlink or volume boundary.
-- Add a separate mode for projecting immediate children into another folder. Track ownership per link. Reconcile using FSEvents and a complete rescan after missed events. An unavailable source must never be treated as an empty directory.
-- Test renamed paths, stale permissions, unplug and replug, duplicate volume labels and interrupted scans with large libraries. Evaluate a guarded mount mechanism for wrong-volume protection while the app is closed.
+- Exercise Finder badge display, menu actions, security-scoped folder access and conflicts with other Finder extensions on target systems.
+- Run the hardware matrix on Intel and Apple silicon across supported macOS versions. Check VoiceOver, keyboard-only navigation, long translations, right-to-left layouts and light and dark appearances.
+- Stress large projects, full media, concurrent editors, permissions changes, sleep and abrupt power loss. Verify actual Trash recovery on a disposable account.
+- Sign with a valid Developer ID, notarize and staple the installer, verify Gatekeeper on a clean Mac and publish checksums with the binary.
 
-## 1.0 · Distribution and integration
+## Boundaries
 
-- Validate Finder badges and context actions on supported macOS versions. Keep a complete in-app status view for systems where Finder chooses how to show badges.
-- Test APFS and external media on Apple silicon and Intel, including VoiceOver, keyboard-only operation, long translations and right-to-left layouts. Qualify network mounts and sync clients separately.
-- Require device-level reconnect, recovery and migration tests, release notes, checksums, a Developer ID signature, notarization and Gatekeeper verification before a stable binary release.
+FolderPier uses ordinary macOS symbolic links. The app can verify identities before its own operations. Preventing an arbitrary app from following a reused mount path would require an intermediary filesystem or control over mounting. That would change how links work when FolderPier is closed. This release keeps regular symlinks and documents the risk. Separate qualification is needed for network shares and cloud sync providers.

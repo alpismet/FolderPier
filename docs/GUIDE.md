@@ -1,0 +1,85 @@
+# Working with FolderPier
+
+[Home](../README.md) · [Automation](AUTOMATION.md) · [Release readiness](ROADMAP.md)
+
+## A project with three folders
+
+Suppose `Studio` contains Notes, Footage and Renders. Keep Notes on the Mac. Put Footage and Renders on an SSD, either as existing folders or through **Move to Drive**. The project keeps the same names.
+
+```text
+Studio/
+├── Notes/        on the Mac
+├── Footage   →   /Volumes/Studio SSD/Footage
+└── Renders   →   /Volumes/Studio SSD/Renders
+```
+
+For an existing folder on the drive, press **⌘N**. Choose the folder on the SSD first, then Studio as the link's parent. Review both locations and select **Create Link**. Repeat for the other folder. The parent must exist and the name must be free, or already be an identical link.
+
+A save inside Footage writes to the drive. Deleting a file inside Footage deletes the corresponding file on the drive. **Forget Link** removes its library record and saved catalog. The link itself stays on disk.
+
+### When a drive disappears
+
+Eject through macOS after closing open files. The app dims unavailable folders and keeps their names and drive information. Reconnect at the same path and press **⌘R** if needed. If a folder moved, permissions changed or a different drive took the name, inspect both paths before proceeding. **Recreate Link** is only available for a missing link with a verified original.
+
+The app checks the volume UUID and directory identity. Other apps can follow standard symbolic links directly, including when a different disk takes the same path. Give disks distinct names. If a disk is renamed, reconnect it under the original name or create a fresh link at an unused path after verifying the files.
+
+## Move an existing folder
+
+1. Back up the project separately and close editors and sync tools writing to it.
+2. Choose **Move to Drive** with **⇧⌘M**. Pick a regular folder you own and an existing destination parent on writable local APFS. The new folder will have the original name.
+3. Review the paths, size and item count. FolderPier checks the estimated space and rejects incompatible trees. Applying a changed plan requires a fresh review.
+4. FolderPier copies into a temporary directory, compares file hashes, names, permissions and extended attributes, then publishes the copy and exchanges the project directory with a link. The retained original sits beside the link under `.folderpier-<transfer ID>`.
+5. Open **Review Transfer**. Save the retained path and verify the project with your usual tools. Editing either copy may disable undo and backup disposal. Choose one outcome below.
+
+| Decision | Consequence |
+| --- | --- |
+| Keep Both | Closes review and leaves both copies on disk. The hidden original still takes space. Use **⇧⌘G** in Finder with the saved path to locate it. |
+| Undo Transfer | Restores the previous layout after verifying both copies. The additional copy remains on disk. |
+| Move Backup to Trash | Available for an outward move. Verifies both copies again, then asks macOS to trash the retained original. Emptying the Trash is a separate decision. |
+
+**Bring Back** is in the link's actions menu. It copies into the project, replaces the link with a real directory and leaves the drive copy intact. Undoing a return restores the link and leaves the new local copy at the staging path. Finish the current review before starting a new transfer.
+
+### Supported data
+
+Links require local volumes with persistent identifiers. Transfers require writable APFS volumes on both sides. The transfer path is for ordinary files and directories. Nested symbolic links, hard-linked files, other mounted volumes, packages, special files, unsupported permissions or ACLs, large extended attributes and inaccessible items can prevent a move. Keep live databases, app libraries and cloud-managed placeholders out of a transfer. Space checks are estimates. Copying and verification can read a large project several times.
+
+## Recover a transfer
+
+After an interruption, reopen the app and choose **Review Transfer**, or run `folderpier review`. Record the reported paths before closing the review. Reconnect the original drives. Leave partial files, backups and the library in place.
+
+| Journal phase | Next step |
+| --- | --- |
+| `copying` | The project path has not switched. Inspect the partial stage. **Close Record** releases the journal and keeps the files. |
+| `prepared` | **Resume** rechecks the verified copy or completes the journal after an exchange. **Close Record** is allowed only before the exchange. A copy may already be visible at the destination. |
+| `review` | Check where the project opens and choose an outcome from the table above. |
+| `undoing` | **Resume** completes the rollback. If the exchange has yet to happen and verification fails, **Keep Both** can close the review. |
+| `recycling` | Inspect the retained path and Trash. **Resume** retries the previously chosen disposal. **Keep Both** stops further disposal attempts. |
+
+If verification reports a change, preserve both copies and compare them independently. A closed record can leave a hidden staging directory or link beside a project. Use **⇧⌘.** to inspect hidden items in Finder. Avoid deleting anything by name alone. Recovery from interrupted process writes has tests. Sudden hardware failure and power loss still require independent backups.
+
+## Offline catalog
+
+Choose **Offline Catalog** from a link's menu and capture while connected. The timestamp identifies the snapshot. Search matches partial paths. A capture skips hidden items and symbolic links, stays on the same volume and avoids descending into packages. Each link gets up to 8 MiB of metadata. If a refresh exceeds the limit, the previous capture remains. Clear the catalog to remove it.
+
+## Link contents
+
+Press **⇧⌘L** to project visible immediate children into a separate folder. Select disjoint locations outside other managed trees. Review conflicting names first. FolderPier skips occupied names. Removing a source child can remove its corresponding managed link after ownership checks. Unavailable sources are never interpreted as an empty folder.
+
+The app rescans while running, including on drive events. **Pause** suspends automatic updates. **Sync** runs one comparison. Forgetting the collection leaves existing links in place. A file created directly in the destination stays there. Use a whole-folder link to route every new file to the drive.
+
+## Finder badges
+
+This optional integration is experimental. The app works independently of it.
+
+1. Open FolderPier and choose **Folder actions → Show Finder Setup Folder**. This creates a separate status folder. The equivalent command is `folderpier --apply finder`.
+2. If macOS offers FolderPier under Finder extensions in System Settings, enable it. In Finder, use **Customize Toolbar** to add the FolderPier item if needed.
+3. Choose **Connect Status Folder** from that item. Select the `Finder` folder shown in step one. The extension requests read-only access. Select **Disconnect Status Folder** to remove its saved access.
+4. Check a registered folder in Finder. **Copy Original Path** uses the last published record. Keep the app open for drive updates.
+
+The extension depends on macOS accepting the local build. Finder decides which badges to show. The projection can be stale when the app is closed. Verify current state in FolderPier or with `folderpier status` before saving.
+
+## What is stored locally
+
+Under `~/Library/Application Support/FolderPier/`, `links.json` stores the library, volume and folder identities, collections and any pending transfer. Version 1 libraries are read and written in version 2 on change. Back up the library before upgrading. Keep the newer app for version 2 data.
+
+Optional `.index` files store paths, sizes, dates and item types. The optional `Finder/folderpier-status.json` stores paths and last reported states. Disconnecting the extension drops its access bookmark. The app keeps refreshing the local projection while that directory exists. The app uses local file APIs. An external AI service may have its own data handling, so inspect what you share with it.

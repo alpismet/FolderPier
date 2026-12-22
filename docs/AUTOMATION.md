@@ -1,0 +1,99 @@
+# FolderPier for scripts and AI agents
+
+[Home](../README.md) · [User guide](GUIDE.md) · [Agent skill](../integrations/folderpier/SKILL.md)
+
+The CLI runs on the Mac, even with the main window closed. It shares the app's library, transfer journal and validation rules. It requires the caller's normal filesystem permissions. No daemon, API key or listening port is involved.
+
+## Start here
+
+After the [local build](../README.md#get-started), from the repository root, add the helper to your current shell.
+
+```sh
+export PATH="$PWD/.build/FolderPier.app/Contents/Helpers:$PATH"
+folderpier help
+folderpier list
+folderpier review
+```
+
+For an installed app, use `~/Applications/FolderPier.app/Contents/Helpers/folderpier` or the corresponding path in `/Applications`. A headless source build is available with `swift build -c release --product PierCLI`. Its executable is `.build/release/PierCLI`.
+
+An agent that can run local processes can call the CLI directly. For skills-compatible tools, copy the [folderpier directory](../integrations/folderpier) into the tool's user skills directory. A chat service with no access to the Mac needs a local execution environment. Finder approval and file-access prompts remain under macOS control.
+
+Try asking your agent to “List disconnected folders, find any saved filenames containing interview and include their capture dates. Leave the library unchanged.”
+
+## Protocol 1
+
+```text
+folderpier [--library /absolute/directory] [--apply [--expect PLAN_ID]] COMMAND [ARGUMENTS...]
+```
+
+- One JSON value goes to stdout. Success returns `protocolVersion`, `ok`, `command`, `preview` and `result`. Failure returns `protocolVersion`, `ok: false` and `error`. Exit codes are 0 for success, 2 for invalid usage and 1 for an operation failure.
+- Use absolute paths and separate arguments. Dates use ISO 8601. Pass UUIDs from the latest applied result or `list`. Preview UUIDs and staging paths are provisional.
+- Every change needs `--apply` before the command. Without it, a change is a preview. `move` and `return` also require `--expect` and the preview's `result.planID`. The plan binds folder identities, the prior entry and the tree manifest. It grants no permissions.
+- `--library` selects an isolated catalog. It does **not** confine the filesystem paths a command can touch. Use disposable paths for experiments.
+
+## Read operations
+
+| Invocation | Result |
+| --- | --- |
+| `help` | Operation names, ordered arguments and change flags |
+| `drives` | Visible local volumes with usable identifiers |
+| `list` | `entries[].link`, optional `problem`, `collections`, `collectionProblems` by ID and optional `transfer` |
+| `status LINK_ID` | A freshly checked entry. A missing `problem` means available |
+| `review` | Pending transfer with named paths, plan ID and possible actions, or `null` |
+| `search LINK_ID\|all QUERY` | Saved matches with capture dates. Pass an empty query for all names |
+
+## Operations with previews
+
+| Invocation | Effect of applying |
+| --- | --- |
+| `link SOURCE PARENT NAME` | Create or register a whole-folder link |
+| `repair LINK_ID` | Recreate a verified missing link |
+| `forget LINK_ID` | Drop the record and its catalog, keeping the link |
+| `open LINK_ID` | Open the checked original in Finder |
+| `reveal LINK_ID` | Select the project link in Finder |
+| `copy LINK_ID project\|original` | Replace the clipboard with the selected path. Preview returns just the path in `result` |
+| `move SOURCE DESTINATION_PARENT` | Copy, verify, exchange and leave a review |
+| `return LINK_ID` | Copy back and leave a review |
+| `resolve TRANSFER_ID ACTION` | Attempt `resume`, `undo`, `keep`, `recycle` or `abandon` according to the [journal phase](GUIDE.md#recover-a-transfer) |
+| `capture LINK_ID` | Save or refresh a filename catalog |
+| `clear LINK_ID` | Remove the saved filename catalog |
+| `collect SOURCE PARENT` | Create a collection of immediate child links |
+| `collection PAIR_ID ACTION` | Run `sync`, `pause`, `enable` or `forget` |
+| `finder` | Publish the status folder and return its path |
+
+`review` lists phase candidates. A preview of `resolve` checks eligibility and can still fail when applied. `recycle` sends the retained original to the Trash and requires an explicit user decision. Read and save `result.paths` before ending review. A failed operation may have created a journal. Inspect `review` before any retry.
+
+## Python example
+
+This example previews a move and prints the verified destination. It leaves the files in place. Call `apply_move` separately only after reviewing the plan and obtaining authorization. Use one function call per process and pass arguments directly.
+
+```python
+import json
+import subprocess
+
+def pier(*args):
+    process = subprocess.run(["folderpier", *args], capture_output=True, text=True)
+    data = json.loads(process.stdout)
+    if data["protocolVersion"] != 1 or process.returncode or not data["ok"]:
+        raise RuntimeError(data.get("error", "Unexpected FolderPier response"))
+    return data["result"]
+
+def apply_move(args, plan):
+    return pier("--apply", "--expect", plan["planID"], *args)
+
+args = ("move", "/Projects/Studio/Footage", "/Volumes/Studio SSD")
+if pier("review") is None:
+    plan = pier(*args)
+    print(plan["paths"]["output"], plan["transfer"]["bytes"])
+```
+
+If the result is `changed`, inspect a fresh preview. For `offline`, `differentVolume`, `moved` or `conflict`, preserve existing data and check identities. For `busy`, another writer holds the lock. For `recovery`, inspect the journal. Avoid printing full library responses to shared logs, since they contain personal paths.
+
+## Verify the integration
+
+```sh
+python3 Scripts/test-cli.py
+```
+
+The tests use disposable folders and an isolated library. They cover discovery, link lifecycle, offline search, stale approvals, transfer review, return and collection ownership. Clipboard and Finder actions are previewed to avoid changing the desktop.

@@ -1,76 +1,75 @@
 <p align="center">
-  <img src="docs/FolderPier.png" width="108" alt="">
+  <img src="docs/Overview.png" width="100%" alt="FolderPier. The Studio project keeps Notes on the Mac and links Footage and Renders to Studio SSD.">
 </p>
 
-<h1 align="center">FolderPier</h1>
-<p align="center">Keep large folders on external drives and open them from your Mac project.</p>
+<p align="center">
+  <strong>macOS 14+</strong> &nbsp; · &nbsp; Swift 6 &nbsp; · &nbsp;
+  <a href="LICENSE">MIT</a> &nbsp; · &nbsp;
+  <a href="docs/README.tr.md">Türkçe</a> &nbsp; · &nbsp;
+  <a href="docs/README.pt-PT.md">Português</a>
+</p>
 
-**0.1.0 · Source preview** · macOS 14+ · English, Türkçe, Português (Portugal)
+<p align="center">
+  <a href="#get-started">Get started</a> &nbsp; / &nbsp;
+  <a href="docs/GUIDE.md">User guide</a> &nbsp; / &nbsp;
+  <a href="docs/AUTOMATION.md">CLI and AI agents</a> &nbsp; / &nbsp;
+  <a href="docs/GUIDE.md#recover-a-transfer">Recovery</a> &nbsp; / &nbsp;
+  <a href="https://github.com/alpismet/FolderPier/releases">Releases</a>
+</p>
 
-FolderPier is a free native Mac utility for creating and checking folder links. It runs locally, with no account, analytics or cloud service. You can download the source, build the app and use it for free. This preview is available as source while work on a signed installer continues.
+**FolderPier keeps your project paths in place when the files live on another drive.** Open `Studio/Footage` as usual. Save a new clip there and it goes straight to the SSD. Leave the drive at home and FolderPier dims the folder, shows which drive you need and lets you search a saved list of filenames.
 
-## One project, two drives
+FolderPier runs locally. The SwiftUI app and the command-line tool use the same library. Standard folder links keep working when the app is closed and the drive is connected.
 
-Imagine a video project with notes on your Mac and footage on a portable SSD.
+## Choose a workflow
 
-```text
-Projects/Studio/                  Mac
-├── Notes/                        Mac
-├── Footage  →  /Volumes/Studio SSD/Footage
-└── Renders  →  /Volumes/Studio SSD/Renders
-```
+| Starting point | Action | Result |
+| --- | --- | --- |
+| Your footage lives on the SSD | **Link Folder** · ⌘N | One link in the project routes reads and writes to the original folder. |
+| Your project has outgrown the Mac | **Move to Drive** · ⇧⌘M | A verified copy goes to the drive. The project path becomes a link. You review the retained original. |
+| You want to work away from the drive | **Bring Back** | A local copy replaces the link. The drive copy stays in place. |
+| You need to find a clip while traveling | **Offline Catalog** | Search names, sizes and dates from the last capture. Opening the file still requires the drive. |
+| Different folders share a destination | **Link Contents** · ⇧⌘L | Visible children get separate links. Files created directly in the destination stay local to it. |
 
-Open `Projects/Studio/Footage` and save a new clip there. The clip goes directly to the SSD. The entire folder is a standard macOS symbolic link, so it works even when FolderPier is closed.
+> [!IMPORTANT]
+> Changes made through a link affect the original files. Keep an independent backup. Closing a move with **Keep Both** retains the original and uses space on both drives. Read the [transfer guide](docs/GUIDE.md#move-an-existing-folder) before relocating a project.
 
-## Build and run
+## Get started
 
-Use a Mac with Xcode 16 or newer and the Swift 6 toolchain selected. Open Terminal in the downloaded source folder and run:
+This is a **source release**. Build a local copy with macOS 14 or later and Apple developer tools providing Swift 6. The build uses Apple frameworks and has no external package dependencies.
 
 ```sh
-swift test
+git clone https://github.com/alpismet/FolderPier.git
+cd FolderPier
 Scripts/build-app.sh
 open .build/FolderPier.app
 ```
 
-The build script creates an ad hoc signed app for your Mac. To keep it, copy `.build/FolderPier.app` to Applications. The package uses Apple frameworks and has no external package dependencies.
+Copy `.build/FolderPier.app` to your Applications folder to keep it. The script signs the package ad hoc for local use. A notarized installer is pending.
 
-## Create a link
+**Try a link first.** Pick a test folder on a mounted drive. Drag it into FolderPier, select your project as the parent, give the link an unused name and choose **Create Link**. Save a test file through the project path and check the drive. Eject it normally, then reconnect it to watch the library update.
 
-1. Drag the existing folder from your external drive into FolderPier or press **⌘N**.
-2. Select the local project folder where the link should appear.
-3. Review the name and the full link path. Choose **Create Link**.
+## Use it from code
 
-The original files stay where they are. Edits and deletions inside the linked folder affect those originals. Choose a new name if your local project already contains a file or folder with that name.
-
-## Manage your library
-
-- **Find a folder.** Search by link name, path or drive. The menu bar shows up to ten shortcuts.
-- **Check a drive.** FolderPier refreshes on launch, activation, wake and volume events. Press **⌘R** after manual changes in Finder.
-- **Reconnect.** If the drive is offline, the library retains its entry. Connect the original drive at its previous path to use it again.
-- **Repair.** Recreate a missing link when both original folders still match. FolderPier refuses to overwrite an existing item.
-- **Forget.** Remove a record from FolderPier. The link stays in Finder. To track it again, select the same source, location and name. To remove the link itself, move just the link entry in its parent folder to the Trash.
-
-## Scope and privacy
-
-This preview supports local volumes with persistent identifiers. It checks the drive and folder identities before opening a link from the app. A standard symlink follows a path. Finder and other apps can follow it to a different drive if that drive takes over the same path. Give drives unique names and check any mismatch before writing. Drive status appears inside FolderPier.
-
-The local library in `~/Library/Application Support/FolderPier/links.json` contains folder paths, link names, drive names and identifiers. FolderPier does not index file contents. Moving existing data, offline file search, network storage and Finder badges are on the [roadmap](docs/ROADMAP.md).
-
-## Languages
-
-**Türkçe** · Harici diskteki klasörü FolderPier’a sürükle. Bağlantının görüneceği proje klasörünü seç, adı kontrol et ve **Bağlantı oluştur** düğmesine bas. Bu önizleme mevcut klasörleri bağlar. Yeni dosyalar doğrudan kaynak klasöre yazılır.
-
-**Português** · Arraste a pasta do disco externo para o FolderPier. Escolha a pasta do projeto onde quer ver a ligação, confirme o nome e selecione **Criar ligação**. Os novos ficheiros são guardados diretamente na pasta original.
-
-The interface follows your macOS language preferences. To translate it, copy `Sources/FolderPier/Resources/en.lproj` to the new locale, translate the values and run `swift test`.
-
-## Verification
-
-The default tests work in isolated temporary folders. Two integration checks are opt-in. The first uses two temporary APFS disk images. The second requires a writable external disk and creates its own temporary replacement directory. Both clean up their own fixtures.
+The bundled `folderpier` executable has 20 discoverable JSON operations. Read status, plan a move, search a saved catalog or manage links from a script or a local AI agent. The Mac app can be closed.
 
 ```sh
-FOLDERPIER_TEST_IMAGES=1 swift test --filter VolumeLifecycleTests
-FOLDERPIER_TEST_VOLUME="/Volumes/Your Drive" swift test --filter testExternalVolumeWrites
+fp="$PWD/.build/FolderPier.app/Contents/Helpers/folderpier"
+"$fp" help
+"$fp" list
+"$fp" review
 ```
 
-[Release plan](docs/ROADMAP.md) · [Work index](docs/WORK_INDEX.md)
+Commands that change state preview by default. Transfers also require the plan ID from a matching preview. See the [complete command reference](docs/AUTOMATION.md) and [portable agent skill](integrations/folderpier/SKILL.md).
+
+## What happens when a drive goes offline?
+
+The link stays in the project. FolderPier checks the volume and directory identities, then shows the current status in its window and menu bar. The optional [Finder extension](docs/GUIDE.md#finder-badges) can display the last published status. Finder controls badge visibility and icon appearance.
+
+A symbolic link follows its stored path. Another drive mounted at that same path could receive writes from Finder or a third-party app. Give your drives distinct names and resolve any mismatch before saving.
+
+## Project
+
+- [Build, test and contribute](CONTRIBUTING.md) · [Release readiness](docs/ROADMAP.md)
+- [Privacy and local files](docs/GUIDE.md#what-is-stored-locally) · [Report a problem](https://github.com/alpismet/FolderPier/issues/new/choose)
+- [MIT license](LICENSE) · Created by [alpismet](https://github.com/alpismet)
