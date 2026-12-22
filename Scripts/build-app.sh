@@ -26,6 +26,10 @@ done
 codesign --force --sign - --options runtime --entitlements FinderExtension/FolderPierFinder.entitlements "$extension"
 swift Scripts/DrawIcon.swift "$icons"
 iconutil --convert icns --output "$resources/FolderPier.icns" "$icons"
+offline="$PWD/.build/Offline.iconset"
+mkdir -p "$offline"
+swift Scripts/DrawIcon.swift "$offline" --offline
+iconutil --convert icns --output "$resources/Offline.icns" "$offline"
 codesign --force --sign - --options runtime "$app"
 codesign --verify --strict --deep "$app"
 printf 'Built %s\n' "$app"

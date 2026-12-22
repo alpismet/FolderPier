@@ -6,6 +6,7 @@ struct LibraryState: Codable {
     var links: [FolderLink] = []
     var transfer: Transfer?
     var collections: [CollectionPair]?
+    var images: [ImageFolder]?
 
     func link(_ id: UUID) throws -> FolderLink {
         guard let link = links.first(where: { $0.id == id }) else { throw LinkProblem.notFound }
@@ -22,11 +23,13 @@ public struct LibrarySnapshot: Encodable, Sendable {
     public let transfer: Transfer?
     public let collections: [CollectionPair]
     public let collectionProblems: [String: LinkProblem]
+    public let images: [ImageEntry]
 
-    init(entries: [Entry], transfer: Transfer?, collections: [CollectionPair]) {
+    init(entries: [Entry], transfer: Transfer?, collections: [CollectionPair], images: [ImageFolder]) {
         self.entries = entries
         self.transfer = transfer
         self.collections = collections
+        self.images = images.map(ImageEntry.init)
         var problems = [String: LinkProblem]()
         for pair in collections { problems[pair.id.uuidString] = pair.problem }
         collectionProblems = problems
@@ -46,7 +49,7 @@ public actor LinkLibrary {
     public func snapshot() throws -> LibrarySnapshot {
         let state = try read()
         return LibrarySnapshot(entries: state.links.map(Entry.init),
-                               transfer: state.transfer, collections: state.collections ?? [])
+                               transfer: state.transfer, collections: state.collections ?? [], images: state.images ?? [])
     }
 
     public func entries() throws -> [Entry] { try snapshot().entries }
@@ -59,6 +62,9 @@ public actor LinkLibrary {
             else { throw LinkProblem.alreadyListed }
             guard !(state.collections ?? []).contains(where: { $0.parent == link.parent })
             else { throw LinkProblem.conflict }
+            guard !(state.images ?? []).contains(where: {
+                $0.encloses(link.source) || $0.encloses(link.parent) || $0.url.path == link.url.path
+            }) else { throw LinkProblem.conflict }
             try link.checkCycle(among: state.links)
             let issue = Entry(link).problem
             if let issue, issue != .missingLink { throw issue }
@@ -102,7 +108,7 @@ public actor LinkLibrary {
     func read() throws -> LibraryState {
         do {
             var state = try JSONDecoder().decode(LibraryState.self, from: Data(contentsOf: file))
-            guard (1...2).contains(state.version),
+            guard (1...3).contains(state.version),
                   Set(state.links.map(\.id)).count == state.links.count else { throw LinkProblem.storage }
             for link in state.links {
                 try FolderLink.validate(link.name)
@@ -110,7 +116,20 @@ public actor LinkLibrary {
                     throw LinkProblem.storage
                 }
             }
-            state.version = 2
+            for i in (state.images ?? []).indices {
+                guard var image = state.images?[i] else { throw LinkProblem.storage }
+                try FolderLink.validate(image.name)
+                try FolderLink.validate(image.file)
+                guard image.parent.path.hasPrefix("/"), image.imageDirectory.path.hasPrefix("/"),
+                      image.file.lowercased().hasSuffix(".sparseimage"), image.volumeID != nil,
+                      image.folderID != nil, !image.name.hasPrefix(".")
+                else { throw LinkProblem.storage }
+                if image.replacement != nil {
+                    image.reconcileCatalog()
+                    state.images?[i] = image
+                }
+            }
+            state.version = (state.images ?? []).isEmpty ? 2 : 3
             return state
         } catch CocoaError.fileReadNoSuchFile {
             return LibraryState()
@@ -121,7 +140,9 @@ public actor LinkLibrary {
 
     func save(_ state: LibraryState) throws {
         do {
-            let data = try JSONEncoder().encode(state)
+            var stored = state
+            stored.version = (state.images ?? []).isEmpty ? 2 : 3
+            let data = try JSONEncoder().encode(stored)
             try data.write(to: file, options: .atomic)
             let handle = try FileHandle(forWritingTo: file)
             defer { try? handle.close() }

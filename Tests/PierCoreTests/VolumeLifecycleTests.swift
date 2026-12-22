@@ -16,6 +16,135 @@ final class VolumeLifecycleTests: XCTestCase {
         }
     }
 
+    func testFinderFolderWithOfflineCatalog() async throws {
+        guard ProcessInfo.processInfo.environment["FOLDERPIER_TEST_IMAGES"] == "1" else {
+            throw XCTSkip("Set FOLDERPIER_TEST_IMAGES=1 to run the disk image test")
+        }
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let project = root.appendingPathComponent("Stüdyo - Finder".decomposedStringWithCanonicalMapping)
+        try files.createDirectory(at: project, withIntermediateDirectories: true)
+        let image = root.appendingPathComponent("Studio.sparseimage")
+        let fixture = root.appendingPathComponent("Fixture")
+        let library = LinkLibrary(folder: root.appendingPathComponent("Library"))
+        try diskImage(["create", "-size", "64m", "-fs", "APFS", "-type", "SPARSE",
+                       "-volname", "ImageFixture", image.path])
+        try diskImage(["attach", "-nobrowse", "-mountpoint", fixture.path, image.path])
+        let expected = Data("existing file".utf8)
+        let child = fixture.appendingPathComponent("Interviews")
+        try files.createDirectory(at: child, withIntermediateDirectories: false)
+        try expected.write(to: child.appendingPathComponent("café.txt"))
+        try diskImage(["detach", fixture.path])
+        let request = try ImageFolder(image: image, parent: project, name: "2")
+        let target = request.url
+        let original = try FolderAnchor(folder: project)
+        defer {
+            if let mounted = try? ImageDisk.verify(image, at: target) {
+                try? ImageDisk.detach(image, at: target, id: mounted.volumeID)
+            }
+            if let local = try? FolderAnchor(folder: target), local.volumeID == original.volumeID {
+                try? files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: target.path)
+                try? files.setAttributes([.posixPermissions: 0o700],
+                                         ofItemAtPath: target.appendingPathComponent("Interviews").path)
+                try? files.removeItem(at: root)
+            }
+        }
+        _ = try await library.addImage(request, preview: true)
+        XCTAssertFalse(files.fileExists(atPath: target.path))
+        let registered: ImageFolder
+        do { registered = try await library.addImage(request) }
+        catch { XCTFail("Registration failed: \(error)"); return }
+        let file = target.appendingPathComponent("Interviews/café.txt")
+        let marker = file.appendingPathExtension(ImageReference.suffix)
+        XCTAssertFalse(files.fileExists(atPath: file.path))
+        let resolved = try await library.reference(at: marker)
+        XCTAssertEqual(resolved.folder.id, registered.id)
+        XCTAssertEqual(resolved.bytes, expected.count)
+        XCTAssertTrue(resolved.sourceAvailable)
+        let away = root.appendingPathComponent("Away.sparseimage")
+        try files.moveItem(at: image, to: away)
+        let missing = try await library.reference(at: marker)
+        XCTAssertFalse(missing.sourceAvailable)
+        try files.moveItem(at: away, to: image)
+        XCTAssertFalse(files.isWritableFile(atPath: target.path))
+        XCTAssertEqual(try ImageReference.read(marker).bytes, expected.count)
+        _ = try await library.image(registered.id, action: .showDrive)
+        let tags = try target.resourceValues(forKeys: [.tagNamesKey]).tagNames
+        XCTAssertTrue(tags?.contains("FolderPier · " + registered.imageDirectory.volumeName) == true)
+        _ = try await library.image(registered.id, action: .connect, preview: true)
+        XCTAssertTrue(files.fileExists(atPath: marker.path))
+        do { _ = try await library.image(registered.id, action: .connect) }
+        catch { XCTFail("First connection failed: \(error)"); return }
+        XCTAssertThrowsError(try ImageDisk.requireDetached(image)) {
+            XCTAssertEqual($0 as? LinkProblem, .busy)
+        }
+        let snapshot = try await library.snapshot()
+        XCTAssertNil(snapshot.images.first?.problem)
+        XCTAssertFalse(files.fileExists(atPath: marker.path))
+        XCTAssertEqual(try Data(contentsOf: file), expected)
+        XCTAssertNotEqual(try FolderAnchor(folder: target).volumeID, original.volumeID)
+        XCTAssertFalse(try file.resourceValues(forKeys: [.tagNamesKey]).tagNames?.isEmpty == false)
+        try expected.write(to: target.appendingPathComponent("added.txt"))
+        let beforeInterruption = try await library.snapshot().images[0]
+        XCTAssertNil(beforeInterruption.problem)
+        var interrupted = beforeInterruption.folder
+        let beforeAnchor = try FolderAnchor(folder: target)
+        XCTAssertEqual(beforeAnchor.volumeID, interrupted.volumeID)
+        XCTAssertEqual(URL(fileURLWithPath: beforeAnchor.mountPath).standardizedFileURL.path, target.path)
+        var checkpoint: ImageFolder?
+        do { try interrupted.disconnect(preview: false) { checkpoint = $0 } }
+        catch { XCTFail("First disconnect failed: \(error)"); return }
+        var recovered = try XCTUnwrap(checkpoint)
+        recovered.reconcileCatalog()
+        XCTAssertEqual(recovered, interrupted)
+        // Simulate reopening the library after an interrupted final save.
+        var prior = try await library.read()
+        prior.images = [try XCTUnwrap(checkpoint)]
+        try await library.save(prior)
+        let recoveredSnapshot = try await library.snapshot()
+        XCTAssertEqual(recoveredSnapshot.images.first?.folder, interrupted)
+        XCTAssertEqual(recoveredSnapshot.images.first?.problem, .offline)
+        do {
+            _ = try await library.image(registered.id, action: .connect)
+        } catch {
+            XCTFail("Second connection failed: \(error)")
+            return
+        }
+        let secondMount = try await library.snapshot()
+        XCTAssertNil(secondMount.images.first?.problem)
+        XCTAssertEqual(secondMount.images.first?.folder, interrupted)
+        do { _ = try await library.image(registered.id, action: .disconnect) }
+        catch { XCTFail("Second disconnect failed: \(error)"); return }
+        let fresh = try await library.snapshot()
+        XCTAssertEqual(fresh.images.first?.problem, .offline)
+        XCTAssertTrue(files.fileExists(atPath: target.appendingPathComponent("added.txt.folderpieritem").path))
+        let hidden = try files.contentsOfDirectory(atPath: project.path)
+        XCTAssertFalse(hidden.contains { $0.hasPrefix(".folderpier-catalog-") })
+        _ = try await library.image(registered.id, action: .hideDrive)
+        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path)
+        let extra = target.appendingPathComponent("Empty")
+        try files.createDirectory(at: extra, withIntermediateDirectories: false)
+        do {
+            _ = try await library.image(registered.id, action: .connect)
+            XCTFail("Must never hide an unrecognized empty directory")
+        } catch { XCTAssertEqual(error as? LinkProblem, .conflict) }
+        try files.removeItem(at: extra)
+        let forged = target.appendingPathComponent("renamed.folderpieritem")
+        try files.copyItem(at: marker, to: forged)
+        do {
+            _ = try await library.reference(at: forged)
+            XCTFail("A copied marker must not initiate a connection")
+        } catch { XCTAssertEqual(error as? LinkProblem, .notFound) }
+        try files.removeItem(at: forged)
+        let unowned = target.appendingPathComponent("local.txt")
+        try expected.write(to: unowned)
+        do {
+            _ = try await library.image(registered.id, action: .connect)
+            XCTFail("Must never hide local content")
+        } catch { XCTAssertEqual(error as? LinkProblem, .conflict) }
+        XCTAssertEqual(try Data(contentsOf: unowned), expected)
+    }
+
     /// The mount point is unique to this test. Never detach a user's drive.
     func testEjectWrongDiskAndReconnect() async throws {
         guard ProcessInfo.processInfo.environment["FOLDERPIER_TEST_IMAGES"] == "1" else {

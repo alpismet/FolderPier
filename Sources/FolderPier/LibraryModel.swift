@@ -32,10 +32,12 @@ struct LinkRequest: Identifiable {
 }
 
 enum Tool: Identifiable {
+    case image
     case move, collect, bringBack(FolderLink), index(FolderLink), review(Transfer)
 
     var id: String {
         switch self {
+        case .image: "image.add"
         case .move: "tool.move"
         case .collect: "tool.collect"
         case .bringBack: "tool.return"
@@ -49,6 +51,7 @@ enum Tool: Identifiable {
 final class LibraryModel {
     let library = LinkLibrary()
     private(set) var collections: [CollectionPair] = []
+    private(set) var images: [ImageEntry] = []
     private(set) var collectionProblems: [String: LinkProblem] = [:]
     private(set) var transfer: Transfer?
     private var events: CollectionEvents?
@@ -101,7 +104,8 @@ final class LibraryModel {
         let groups = collections.filter {
             category.matches(collectionProblems[$0.id.uuidString], source: $0.source)
         }
-        return links.count + groups.count
+        let volumes = images.filter { category.matches($0.problem, source: $0.folder.imageDirectory) }
+        return links.count + groups.count + volumes.count
     }
 
     var filtered: [Entry] {
@@ -126,9 +130,19 @@ final class LibraryModel {
         }
     }
 
+    var filteredImages: [ImageEntry] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return images.filter { item in
+            let f = item.folder
+            return (filter ?? .all).matches(item.problem, source: f.imageDirectory) && (query.isEmpty ||
+                [f.url.path, f.image.path, f.imageDirectory.volumeName].contains { $0.localizedStandardContains(query) })
+        }
+    }
+
     var drives: [FolderAnchor] {
         var seen = Set<String>()
-        return (entries.map(\.link.source) + collections.map(\.source)).filter { seen.insert($0.volumeID).inserted }
+        let sources = entries.map(\.link.source) + collections.map(\.source) + images.map(\.folder.imageDirectory)
+        return sources.filter { seen.insert($0.volumeID).inserted }
             .sorted { $0.volumeName.localizedStandardCompare($1.volumeName) == .orderedAscending }
     }
 
@@ -183,6 +197,7 @@ final class LibraryModel {
             guard expected == revision else { return }
             entries = result.entries.sorted { $0.link.name.localizedStandardCompare($1.link.name) == .orderedAscending }
             collections = result.collections
+            images = result.images
             collectionProblems = result.collectionProblems
             transfer = result.transfer
             watchCollections()
@@ -219,6 +234,28 @@ final class LibraryModel {
 
     func update(_ pair: CollectionPair, _ action: CollectionAction) {
         change { _ = try await self.library.collection(pair.id, action: action) }
+    }
+
+    func updateImage(_ item: ImageFolder, _ action: ImageAction) {
+        change { _ = try await self.library.image(item.id, action: action) }
+    }
+
+    func openReference(_ url: URL) {
+        Task {
+            do {
+                let (folder, bytes, sourceAvailable) = try await library.reference(at: url)
+                let alert = NSAlert()
+                alert.messageText = tr("image.offline")
+                let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+                alert.informativeText = [url.deletingPathExtension().lastPathComponent + " · " + size,
+                    tr(sourceAvailable ? "image.insert" : "image.missing") + " “" + folder.imageDirectory.volumeName + "”",
+                    folder.image.path].joined(separator: "\n\n")
+                if sourceAvailable { alert.addButton(withTitle: tr("image.connect")) }
+                alert.addButton(withTitle: tr("tool.close"))
+                NSApp.activate()
+                if alert.runModal() == .alertFirstButtonReturn && sourceAvailable { updateImage(folder, .connect) }
+            } catch { problem = error as? LinkProblem ?? .inaccessible }
+        }
     }
 
     func finderSetup() {

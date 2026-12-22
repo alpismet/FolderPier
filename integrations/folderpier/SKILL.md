@@ -1,6 +1,6 @@
 ---
 name: folderpier
-description: Use FolderPier on macOS to inspect project folder links, identify an offline drive, move folders between APFS drives, bring folders back, search offline catalogs, or manage linked collections. Use for FolderPier requests in any language, including “klasörü diske taşı” and “bağlantıları kontrol et” when discussing FolderPier.
+description: Use FolderPier on macOS to inspect project folder links, connect or disconnect expandable Finder image folders, show the source drive, move folders between APFS drives, bring folders back, search offline catalogs, or manage linked collections. Use for FolderPier requests in any language, including “klasörü diske taşı” and “bağlantıları kontrol et” when discussing FolderPier.
 ---
 
 # FolderPier
@@ -15,6 +15,8 @@ Find `folderpier` on PATH, then try `~/Applications/FolderPier.app/Contents/Help
 
 Use `link SOURCE PARENT NAME` for existing data on a drive. Use `move SOURCE DESTINATION_PARENT` for an existing local directory and `return LINK_ID` to copy back. `collect SOURCE PARENT` projects visible immediate children. Files created directly in that parent stay there. Forgetting a record leaves its filesystem links in place.
 
-`search all QUERY` reads saved names offline. Include the capture date. Only `capture LINK_ID` creates or refreshes a catalog. `finder` exports the status folder. The user controls Finder extension approval and folder access in macOS.
+For expandable Finder folders check for `image-add` in help. Use `image-add IMAGE PROJECT_PARENT NAME` with a dedicated, detached APFS sparse image and a free project name. Read `images[].folder.id` from `list` for `image UUID ACTION`. Actions include `connect`, `disconnect`, `showDrive`, `hideDrive` and `forget`. Use the UUID, never numeric `imageID`. Check `sourceAvailable` and report `folder.imageDirectory.volumeName` when missing. Disconnect through FolderPier to refresh the offline tree before removing the source drive. Do not force eject, change global Finder settings or treat references as the originals.
+
+`search all QUERY` reads saved link names offline. Include the capture date. `capture LINK_ID` creates or refreshes a link catalog. `finder` exports the status folder. The user controls Finder extension approval and folder access in macOS.
 
 On failure read `error` and recheck `list` and `review`. Preserve offline, moved, mismatched and conflicting entries. Only `missingLink` is a repair candidate. Do not edit the library, bypass checks with shell file operations or retry a mutation blindly. For an isolated fixture put `--library /absolute/test-directory` before all other flags.

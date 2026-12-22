@@ -42,6 +42,8 @@ class CommandTests(unittest.TestCase):
     def test_discovery_and_preview(self):
         schema = self.call("help")
         self.assertIn("move", schema["operations"])
+        self.assertIn("image-add", schema["operations"])
+        self.assertIn("image", schema["operations"])
         self.assertTrue(self.call("drives"))
         self.assertEqual(self.call("list")["entries"], [])
         self.assertIsNone(self.call("review"))
@@ -50,6 +52,18 @@ class CommandTests(unittest.TestCase):
         self.call("--apply", "list", error="invalidRequest")
         self.assertFalse((self.project / "2").is_symlink())
         self.assertFalse(self.store.exists())
+
+    def test_image_preview_never_mounts_or_writes(self):
+        image = self.drive / "Studio.sparseimage"
+        image.write_bytes(b"preview only")
+        self.assertEqual(self.call("list")["images"], [])
+        row = self.call("image-add", image, self.project, "3")
+        self.assertEqual(row["file"], image.name)
+        self.call("image", row["id"], "unknown", error="invalidRequest")
+        self.call("image", row["id"], "connect", error="notFound")
+        self.assertFalse((self.project / "3").exists())
+        self.assertFalse(self.store.exists())
+        self.assertEqual(image.read_bytes(), b"preview only")
 
     def test_existing_link_and_catalog(self):
         link = self.project / "2"

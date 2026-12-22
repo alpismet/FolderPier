@@ -68,6 +68,7 @@ struct LibraryView: View {
                         Menu {
                             Button(tr("tool.move"), systemImage: "externaldrive.badge.plus") { model.tool = .move }
                             Button(tr("tool.collect"), systemImage: "square.stack.3d.up") { model.tool = .collect }
+                            Button(tr("image.add"), systemImage: "folder.badge.plus") { model.tool = .image }
                             Divider()
                             Button(tr("finder.setup"), systemImage: "folder") { model.finderSetup() }
                         } label: { Label(tr("tool.more"), systemImage: "folder.badge.gearshape") }
@@ -85,7 +86,8 @@ struct LibraryView: View {
             LinkEditor(model: model, initialSource: request.source)
         }
         .sheet(item: $model.tool) { tool in
-            ToolSheet(model: model, tool: tool)
+            if case .image = tool { ImageEditor(model: model) }
+            else { ToolSheet(model: model, tool: tool) }
         }
         .alert(tr("error.title"), isPresented: .init(
             get: { model.problem != nil }, set: { if !$0 { model.problem = nil } }
@@ -120,7 +122,7 @@ struct LibraryView: View {
             } actions: {
                 Button(tr("action.refresh")) { model.refresh() }
             }
-        } else if model.entries.isEmpty && model.collections.isEmpty && model.filter == .all {
+        } else if model.entries.isEmpty && model.collections.isEmpty && model.images.isEmpty && model.filter == .all {
             VStack(spacing: 14) {
                 PierArtwork().frame(width: 188, height: 136)
                 Text(tr("welcome.title")).font(.system(size: 26, weight: .semibold))
@@ -158,11 +160,13 @@ struct LibraryView: View {
                     .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
                 }.padding(.horizontal, 24).padding(.vertical, 16)
                 let collections = model.filteredCollections
-                if model.filtered.isEmpty && collections.isEmpty {
+                let images = model.filteredImages
+                if model.filtered.isEmpty && collections.isEmpty && images.isEmpty {
                     ContentUnavailableView(tr("search.empty"), systemImage: "folder.badge.questionmark")
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 12) {
+                            ForEach(images) { entry in ImageRow(entry: entry, model: model) }
                             if !collections.isEmpty {
                                 Text(tr("collection.title")).font(.headline)
                                     .frame(maxWidth: .infinity, alignment: .leading)

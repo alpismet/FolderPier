@@ -20,13 +20,20 @@ public struct OfflineIndex: Codable, Sendable {
 
     static func scan(_ link: FolderLink, limit: Int) throws -> OfflineIndex {
         try link.inspect()
-        var pending = [(link.source.url, "")]
+        let result = try scan(link.source, id: link.id, limit: limit)
+        try link.inspect()
+        return result
+    }
+
+    static func scan(_ root: FolderAnchor, id: UUID, limit: Int = maxBytes) throws -> OfflineIndex {
+        _ = try root.open()
+        var pending = [(root.url, "")]
         var items: [Item] = []
         var used = 0
         while let (parent, prefix) = pending.popLast() {
             try Task.checkCancellation()
             guard parent.resolvingSymlinksInPath().path == parent.standardizedFileURL.path,
-                  try parent.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString == link.source.volumeID
+                  try parent.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString == root.volumeID
             else { throw LinkProblem.changed }
             let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isDirectoryKey, .fileSizeKey,
                                             .contentModificationDateKey, .volumeUUIDStringKey, .isPackageKey]
@@ -35,7 +42,7 @@ public struct OfflineIndex: Codable, Sendable {
             ) {
                 try Task.checkCancellation()
                 let info = try child.resourceValues(forKeys: keys)
-                guard info.isSymbolicLink == false, info.volumeUUIDString == link.source.volumeID else { continue }
+                guard info.isSymbolicLink == false, info.volumeUUIDString == root.volumeID else { continue }
                 // Directory enumeration may use /private/var for a root anchored at /var.
                 // Track the relative path by child name, independent of the mount prefix.
                 let path = prefix + child.lastPathComponent
@@ -50,9 +57,9 @@ public struct OfflineIndex: Codable, Sendable {
                 }
             }
         }
-        try link.inspect()
+        _ = try root.open()
         items.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-        return OfflineIndex(linkID: link.id, captured: Date(), items: items)
+        return OfflineIndex(linkID: id, captured: Date(), items: items)
     }
 }
 

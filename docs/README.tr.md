@@ -11,7 +11,7 @@ Mac’inde `Projeler/Stüdyo` klasörünü açtığında `1`, `2` ve `3` klasör
 macOS 14 veya üzeri ve Swift 6 içeren Apple geliştirici araçları gerekir. Kaynak kodu [MIT lisansıyla](../LICENSE) ücretsizdir. Bu aşamada yerel derleme sunuyoruz. Apple noter onaylı kurulum paketi henüz yok.
 
 ```sh
-git clone https://github.com/alpismet/FolderPier.git
+git clone --branch codex/finder-image-folders https://github.com/alpismet/FolderPier.git
 cd FolderPier
 Scripts/build-app.sh
 open .build/FolderPier.app
@@ -29,6 +29,14 @@ Uygulamayı kalıcı kullanmak için `.build/FolderPier.app` dosyasını Uygulam
 
 > [!IMPORTANT]
 > Bağlantının içinden sildiğin dosya asıl konumundan da silinir. **Kaydı unut** yalnızca uygulamadaki kaydı ve kataloğu kaldırır. Disklere farklı adlar ver. Finder aynı yolu kullanan başka bir diske yazabilir. Taşıma iki tarafta da yazılabilir APFS gerektirir.
+
+## Finder’da açılır klasörler
+
+1.1 önizlemesinde **Disk görüntüsünden klasör ekle** ile her klasöre ayrı bir APFS `.sparseimage` seç. Görüntü sana ait, tek bölümlü ve bağlantısı kesilmiş olmalı. Projede kullanılmayan bir ad seç. **Bağla** ile yeşil rozetli klasörü Finder’da genişlet. Kaydettiğin dosyalar görüntünün bulunduğu diske yazılır.
+
+Klasörün **…** menüsünden kaynak disk etiketini açabilirsin. Finder’da liste başlığına sağ tıkla ve **Etiketler** sütununu aç. Etiket yalnızca ana klasöre eklenir. Finder bağlı klasörü hâlâ bir disk olarak tanır. Konumlar’da önceki bir kayıt kaldıysa o satıra sağ tıklayıp **Kenar Çubuğundan Sil** seçeneğini kullan.
+
+Fiziksel diski çıkarmadan önce dosyaları kapat ve FolderPier’da **Bağlantıyı kes**. Gri klasördeki son kayıtlı dosya adlarına çift tıklayınca gereken disk ve asıl boyut gösterilir. Finder küçük kayıt dosyasının boyutunu ve `.folderpieritem` uzantısını gösterebilir. Diski geri takınca **Bağla** seçeneğini kullan. [Sınırlar ve örnek kurulum](GUIDE.md#expandable-folders-in-finder)
 
 ## AI ile yönetim
 

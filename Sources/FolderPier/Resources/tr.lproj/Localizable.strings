@@ -117,3 +117,17 @@
 "finder.copy" = "Kaynak yolunu kopyala";
 "finder.title" = "FolderPier durumu";
 "finder.invalid" = "FolderPier durum dosyasını içeren klasörü seç.";
+"image.add" = "Disk görüntüsünden klasör ekle…";
+"image.file" = "APFS disk görüntüsü (.sparseimage)";
+"image.description" = "Sana ait, bu iş için ayrılmış, bağlı olmayan bir APFS disk görüntüsü seç. FolderPier boşta olan bir adla yeni klasör oluşturur ve dosya adlarını çevrimdışı kullanım için saklar.";
+"image.review" = "Bağlandığında disk görüntüsüne özel klasör simgesi yazılır. Salt okunur kataloğu yenilemek için bağlantıyı FolderPier’dan kes. Ayrıca bağımsız bir yedek tut.";
+"image.create" = "Klasörü oluştur";
+"image.connect" = "Bağla";
+"image.disconnect" = "Bağlantıyı kes";
+"image.showDrive" = "Klasöre kaynak diskin Finder etiketini ekle";
+"image.reveal" = "Klasörü Finder’da göster";
+"image.forget" = "Disk klasörünü unut";
+"image.forgetInfo" = "Disk görüntüsü ve çevrimdışı kayıtlar yerinde kalır. Bu kayıtlar artık FolderPier’da açılamaz.";
+"image.offline" = "Bu dosya çevrimdışı";
+"image.insert" = "Bu diskteki görüntüyü bağla";
+"image.missing" = "Kaynak diski tak ve görüntü dosyasını kontrol et";

@@ -117,3 +117,17 @@
 "finder.copy" = "Copy Original Path";
 "finder.title" = "FolderPier status";
 "finder.invalid" = "Select a folder containing a FolderPier status file.";
+"image.add" = "Add Image Folder…";
+"image.file" = "APFS disk image (.sparseimage)";
+"image.description" = "Choose a dedicated, unmounted APFS image you own. FolderPier creates a new folder at an unused path and saves an offline list of names.";
+"image.review" = "Connecting writes a custom folder icon to the image. Disconnect in FolderPier to refresh the read-only catalog. Keep a separate backup.";
+"image.create" = "Create Folder";
+"image.connect" = "Connect";
+"image.disconnect" = "Disconnect";
+"image.showDrive" = "Show source drive as a Finder tag";
+"image.reveal" = "Show folder in Finder";
+"image.forget" = "Forget image folder";
+"image.forgetInfo" = "The image and offline references stay on disk. The references will stop opening in FolderPier.";
+"image.offline" = "This file is offline";
+"image.insert" = "Connect the image on this drive";
+"image.missing" = "Connect the original drive and check the disk image on";

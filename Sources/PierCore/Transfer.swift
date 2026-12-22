@@ -223,6 +223,10 @@ extension LinkLibrary {
             guard !source.contains(destination), source.path != source.mountPath,
                   !source.contains(try FolderAnchor(folder: FileManager.default.homeDirectoryForCurrentUser)),
                   !source.contains(try FolderAnchor(folder: libraryRoot)),
+                  !(state.images ?? []).contains(where: {
+                      source.contains($0.imageDirectory) || source.contains($0.parent) ||
+                      source.path == $0.url.path || $0.encloses(source) || $0.encloses(destination)
+                  }),
                   !state.links.contains(where: {
                       $0.id != original?.id && (source.contains($0.parent) || source.contains($0.source))
                   }), !(state.collections ?? []).contains(where: {

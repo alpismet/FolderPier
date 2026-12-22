@@ -9,6 +9,7 @@ struct FolderPierApp: App {
         Window("FolderPier", id: "library") {
             LibraryView(model: model)
                 .frame(minWidth: 760, minHeight: 490)
+                .onOpenURL { model.openReference($0) }
         }
         .defaultSize(width: 940, height: 630)
         .commands {
@@ -21,6 +22,8 @@ struct FolderPierApp: App {
                     .disabled(!model.canCreate)
                 Button(tr("tool.collect")) { model.tool = .collect }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
+                    .disabled(!model.canCreate)
+                Button(tr("image.add")) { model.tool = .image }
                     .disabled(!model.canCreate)
             }
         }

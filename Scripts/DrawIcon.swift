@@ -16,6 +16,23 @@ func icon(pixels: Int) throws -> Data {
     func round(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ r: CGFloat) -> NSBezierPath {
         NSBezierPath(roundedRect: NSRect(x: x, y: y, width: width, height: height), xRadius: r, yRadius: r)
     }
+    if CommandLine.arguments.contains("--offline") {
+        NSColor(white: 0.68, alpha: 0.56).setFill()
+        round(188, 60, 648, 904, 86).fill()
+        NSColor(white: 0.25, alpha: 0.92).setFill()
+        for line in 0..<3 {
+            round(290, CGFloat(760 - line * 105), 443, 44, 22).fill()
+        }
+        round(332, 142, 360, 221, 55).fill()
+        let lock = round(409, 214, 206, 244, 98)
+        NSColor(white: 0.25, alpha: 0.92).setStroke()
+        lock.lineWidth = 56
+        lock.stroke()
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return png
+    }
     let base = round(100, 100, 824, 824, 189)
     let navy = NSColor(srgbRed: 0.045, green: 0.11, blue: 0.25, alpha: 1)
     let blue = NSColor(srgbRed: 0.14, green: 0.38, blue: 0.84, alpha: 1)

@@ -11,7 +11,7 @@ Mantenha as notas no Mac e guarde os vídeos e as exportações num SSD externo.
 Precisa do macOS 14 ou posterior e das ferramentas de desenvolvimento da Apple com Swift 6. O código é gratuito e está disponível sob a [licença MIT](../LICENSE). Esta versão é compilada localmente. O instalador com reconhecimento notarial da Apple ainda não está disponível.
 
 ```sh
-git clone https://github.com/alpismet/FolderPier.git
+git clone --branch codex/finder-image-folders https://github.com/alpismet/FolderPier.git
 cd FolderPier
 Scripts/build-app.sh
 open .build/FolderPier.app
@@ -29,6 +29,14 @@ Copie `.build/FolderPier.app` para a pasta Aplicações para manter a aplicaçã
 
 > [!IMPORTANT]
 > Apagar um ficheiro através de uma ligação apaga o original. **Esquecer ligação** remove o registo e o catálogo da aplicação, mantendo a ligação no disco. Dê nomes distintos aos discos. O Finder pode seguir o mesmo caminho para outro disco. A transferência requer APFS gravável nos dois volumes.
+
+## Pastas expansíveis no Finder
+
+Na pré-visualização 1.1, escolha **Adicionar pasta a partir de uma imagem**. Use uma imagem APFS `.sparseimage` sua, desmontada e com um único volume, por pasta. Escolha um nome disponível no projeto. Selecione **Ligar** para trabalhar na pasta com o emblema verde. Os ficheiros são gravados no disco que contém a imagem.
+
+No menu **…** da pasta, ative a etiqueta do disco de origem. No Finder, clique com o botão secundário no cabeçalho da lista e ative **Etiquetas**. Só a pasta principal recebe a etiqueta. O Finder continua a reconhecer o volume e pode manter uma entrada antiga na barra lateral.
+
+Antes de ejetar o disco físico, feche os ficheiros e selecione **Desligar** no FolderPier. Expanda a pasta esbatida para consultar os últimos nomes guardados. Faça duplo clique numa referência para ver o tamanho original e o disco necessário. O Finder pode mostrar o tamanho da referência e a extensão `.folderpieritem`. Volte a ligar o disco e selecione **Ligar**. [Limites e exemplo](GUIDE.md#expandable-folders-in-finder)
 
 ## Utilizar com um assistente de IA
 

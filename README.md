@@ -25,6 +25,7 @@ FolderPier runs locally. The SwiftUI app and the command-line tool use the same 
 
 | Starting point | Action | Result |
 | --- | --- | --- |
+| You want to expand a folder in Finder even when disconnected | [**Add Image Folder**](docs/GUIDE.md#expandable-folders-in-finder) · Preview | A dedicated APFS image opens at a new project path. A dimmed, read-only tree of names remains after disconnecting. |
 | Your footage lives on the SSD | **Link Folder** · ⌘N | One link in the project routes reads and writes to the original folder. |
 | Your project has outgrown the Mac | **Move to Drive** · ⇧⌘M | A verified copy goes to the drive. The project path becomes a link. You review the retained original. |
 | You want to work away from the drive | **Bring Back** | A local copy replaces the link. The drive copy stays in place. |
@@ -39,7 +40,7 @@ FolderPier runs locally. The SwiftUI app and the command-line tool use the same 
 This is a **source release**. Build a local copy with macOS 14 or later and Apple developer tools providing Swift 6. The build uses Apple frameworks and has no external package dependencies.
 
 ```sh
-git clone https://github.com/alpismet/FolderPier.git
+git clone --branch codex/finder-image-folders https://github.com/alpismet/FolderPier.git
 cd FolderPier
 Scripts/build-app.sh
 open .build/FolderPier.app
@@ -51,7 +52,7 @@ Copy `.build/FolderPier.app` to your Applications folder to keep it. The script 
 
 ## Use it from code
 
-The bundled `folderpier` executable has 20 discoverable JSON operations. Read status, plan a move, search a saved catalog or manage links from a script or a local AI agent. The Mac app can be closed.
+The bundled `folderpier` executable has 22 discoverable JSON operations. Read status, connect an image, plan a move, search a saved catalog or manage links from a script or a local AI agent. The Mac app can be closed.
 
 ```sh
 fp="$PWD/.build/FolderPier.app/Contents/Helpers/folderpier"
@@ -63,6 +64,10 @@ fp="$PWD/.build/FolderPier.app/Contents/Helpers/folderpier"
 Commands that change state preview by default. Transfers also require the plan ID from a matching preview. See the [complete command reference](docs/AUTOMATION.md) and [portable agent skill](integrations/folderpier/SKILL.md).
 
 ## What happens when a drive goes offline?
+
+**Image folders** use a green chain on the folder icon when connected. Choose **Disconnect** in FolderPier before ejecting the physical drive. The gray folder then opens to the last captured names. Double-click a reference to see its saved size and which disk to connect. The optional source drive tag appears on the managed folder alone. [Read the preview limitations](docs/GUIDE.md#expandable-folders-in-finder) before trying this with your own files.
+
+**Standard links** retain their existing behavior.
 
 The link stays in the project. FolderPier checks the volume and directory identities, then shows the current status in its window and menu bar. The optional [Finder extension](docs/GUIDE.md#finder-badges) can display the last published status. Finder controls badge visibility and icon appearance.
 

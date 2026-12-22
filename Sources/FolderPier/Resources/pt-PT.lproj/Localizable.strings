@@ -117,3 +117,17 @@
 "finder.copy" = "Copiar caminho original";
 "finder.title" = "Estado do FolderPier";
 "finder.invalid" = "Escolha uma pasta que contenha o ficheiro de estado do FolderPier.";
+"image.add" = "Adicionar pasta a partir de uma imagem…";
+"image.file" = "Imagem de disco APFS (.sparseimage)";
+"image.description" = "Escolha uma imagem APFS sua, dedicada e desmontada. O FolderPier cria uma pasta nova e guarda uma lista de nomes para consulta offline.";
+"image.review" = "Ao ligar, é gravado um ícone na imagem. Desligue pelo FolderPier para atualizar o catálogo só de leitura. Guarde uma cópia de segurança independente.";
+"image.create" = "Criar pasta";
+"image.connect" = "Ligar";
+"image.disconnect" = "Desligar";
+"image.showDrive" = "Mostrar disco de origem como etiqueta no Finder";
+"image.reveal" = "Mostrar pasta no Finder";
+"image.forget" = "Esquecer pasta da imagem";
+"image.forgetInfo" = "A imagem e as referências offline ficam no disco. As referências deixam de abrir no FolderPier.";
+"image.offline" = "Este ficheiro está offline";
+"image.insert" = "Ligue a imagem neste disco";
+"image.missing" = "Ligue o disco original e verifique a imagem em";

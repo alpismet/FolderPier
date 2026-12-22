@@ -38,7 +38,7 @@ folderpier [--library /absolute/directory] [--apply [--expect PLAN_ID]] COMMAND 
 | --- | --- |
 | `help` | Operation names, ordered arguments and change flags |
 | `drives` | Visible local volumes with usable identifiers |
-| `list` | `entries[].link`, optional `problem`, `collections`, `collectionProblems` by ID and optional `transfer` |
+| `list` | `entries[].link`, optional `problem`, `images[].folder`, `images[].sourceAvailable`, `collections`, `collectionProblems` by ID and optional `transfer` |
 | `status LINK_ID` | A freshly checked entry. A missing `problem` means available |
 | `review` | Pending transfer with named paths, plan ID and possible actions, or `null` |
 | `search LINK_ID\|all QUERY` | Saved matches with capture dates. Pass an empty query for all names |
@@ -48,6 +48,8 @@ folderpier [--library /absolute/directory] [--apply [--expect PLAN_ID]] COMMAND 
 | Invocation | Effect of applying |
 | --- | --- |
 | `link SOURCE PARENT NAME` | Create or register a whole-folder link |
+| `image-add IMAGE PARENT NAME` | Inspect an unmounted, dedicated APFS `.sparseimage` read-only and create the initial offline catalog at an unused path |
+| `image IMAGE_ID ACTION` | Run `connect`, `disconnect`, `showDrive`, `hideDrive` or `forget` |
 | `repair LINK_ID` | Recreate a verified missing link |
 | `forget LINK_ID` | Drop the record and its catalog, keeping the link |
 | `open LINK_ID` | Open the checked original in Finder |
@@ -61,6 +63,22 @@ folderpier [--library /absolute/directory] [--apply [--expect PLAN_ID]] COMMAND 
 | `collect SOURCE PARENT` | Create a collection of immediate child links |
 | `collection PAIR_ID ACTION` | Run `sync`, `pause`, `enable` or `forget` |
 | `finder` | Publish the status folder and return its path |
+
+### Image folders
+
+Read `result.images[].folder.id` from `list`. This UUID differs from the backing file’s numeric `imageID`. An absent `problem` means the mount is verified. For `offline`, check `sourceAvailable` and `folder.imageDirectory.volumeName`. Ask for the original drive when the source is missing. Previewing registration checks the paths and attachment state. Applying also probes the contents. A preview never attaches a disk.
+
+```sh
+folderpier image-add "$HOME/Work.sparseimage" "$HOME/Studio" "Footage"
+folderpier --apply image-add "$HOME/Work.sparseimage" "$HOME/Studio" "Footage"
+folderpier list
+# Set ID to the applied folder UUID after checking the project and source paths.
+folderpier image "$ID" connect
+folderpier --apply image "$ID" connect
+folderpier list
+```
+
+Use the same preview and apply sequence for the remaining actions. Disconnect through FolderPier to refresh the [Finder catalog](GUIDE.md#expandable-folders-in-finder) before ejecting the source drive. Forgetting an offline folder leaves the image and references in place. The `search` command operates on captured link indexes only.
 
 `review` lists phase candidates. A preview of `resolve` checks eligibility and can still fail when applied. `recycle` sends the retained original to the Trash and requires an explicit user decision. Read and save `result.paths` before ending review. A failed operation may have created a journal. Inspect `review` before any retry.
 

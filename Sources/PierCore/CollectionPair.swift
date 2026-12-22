@@ -98,6 +98,7 @@ extension LinkLibrary {
             let existing = state.collections ?? []
             let endpoints = existing.flatMap { [$0.source, $0.parent] }
                 + state.links.flatMap { [$0.source, $0.parent] }
+                + (state.images ?? []).flatMap { [$0.parent, $0.imageDirectory] }
             guard !endpoints.contains(where: {
                 pair.parent.contains($0) || $0.contains(pair.parent) || $0.contains(pair.source) || pair.source.contains($0)
             }) else { throw LinkProblem.conflict }

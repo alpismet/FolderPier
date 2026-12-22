@@ -18,6 +18,8 @@ private struct Commands: Encodable {
     let operations: [String: CommandSpec] = [
         "help": .init(), "list": .init(), "drives": .init(), "status": .init(["linkID"]),
         "finder": .init([], writes: true), "review": .init(),
+        "image-add": .init(["sparseImage", "projectParent", "name"], writes: true),
+        "image": .init(["imageID", "connect|disconnect|showDrive|hideDrive|forget"], writes: true),
         "link": .init(["sourceFolder", "parentFolder", "name"], writes: true),
         "repair": .init(["linkID"], writes: true), "forget": .init(["linkID"], writes: true),
         "open": .init(["linkID"], writes: true), "reveal": .init(["linkID"], writes: true),
@@ -129,6 +131,14 @@ struct Command {
         switch command {
         case "help": try respond(schema)
         case "list": try await respond(library.snapshot())
+        case "image-add":
+            guard inputs[0].hasPrefix("/") else { throw LinkProblem.invalidRequest }
+            let image = URL(fileURLWithPath: inputs[0], isDirectory: false)
+            let folder = try ImageFolder(image: image, parent: url(1), name: inputs[2])
+            try await respond(library.addImage(folder, preview: preview))
+        case "image":
+            guard let action = ImageAction(rawValue: inputs[1]) else { throw LinkProblem.invalidRequest }
+            try await respond(library.image(identifier(), action: action, preview: preview))
         case "review":
             let job = try await library.snapshot().transfer
             try respond(job.map { try TransferResult($0) })

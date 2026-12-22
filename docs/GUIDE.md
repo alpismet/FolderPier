@@ -23,6 +23,28 @@ Eject through macOS after closing open files. The app dims unavailable folders a
 
 The app checks the volume UUID and directory identity. Other apps can follow standard symbolic links directly, including when a different disk takes the same path. Give disks distinct names. If a disk is renamed, reconnect it under the original name or create a fresh link at an unused path after verifying the files.
 
+## Expandable folders in Finder
+
+The 1.1 preview can present a dedicated disk image at an unused folder path. Use this when you want Finder list view to expand the same row both online and offline. Each managed folder needs its own user-owned, unencrypted, single-volume APFS `.sparseimage`. You can store several images on one physical drive. Existing symbolic links and ordinary folders are never converted automatically.
+
+1. Start with a test project and a spare image. For example, this command creates an empty image in your home folder. To store the data on an SSD, create the image there instead. Keep a separate backup.
+
+   ```sh
+   hdiutil create -size 1g -type SPARSE -fs APFS -volname Work "$HOME/Work.sparseimage"
+   ```
+
+2. Leave the image unmounted. Select **Add Image Folder** in FolderPier, choose the image and a local project directory, and enter an unused name such as `Footage`. Review the paths. **Create Folder** briefly attaches the image read-only to catalog its visible names.
+3. Choose **Connect**. Expand the green folder in Finder using list view (⌘2). Save a test file inside. Reads and writes go straight to the mounted image. FolderPier writes a custom volume icon. The chain indicates connection status and does not imply a second copy.
+4. To display the backing drive, open the folder's **…** menu and turn on **Show source drive as a Finder tag**. In Finder, secondary-click a column heading and enable **Tags**. Only the root gets the tag. Widen the column if the name is clipped.
+5. Close files and choose **Disconnect** in FolderPier before ejecting the physical drive. The icon dims. Expand the same row to browse a read-only tree. Double-click a reference to see the last recorded size and required drive. Reconnect that drive at its original path and select **Connect** to work on the originals.
+
+### Preview limits
+
+- Finder controls the sidebar, eject buttons, icon caching and the Kind column. FolderPier requests a non-browsable mount and verifies the mount flag. The connected folder is still an APFS volume. If a previously visible image remains in Locations, use **Remove from Sidebar** on that entry. Opening a disk image directly can mount it elsewhere.
+- The catalog stores names and sizes locally in `.folderpieritem` documents. Finder can show that suffix and the small document size. Enabling hidden files can expose system and icon files. FolderPier leaves global Finder preferences alone.
+- The catalog scan has an 8 MiB metadata budget. It skips hidden entries, symbolic links, other volumes and package contents. Unrepresentable names, conflicting entries and a busy volume can prevent a new catalog or a clean disconnect. Do not edit the offline tree. Unexpected local content blocks a connection.
+- If a drive disappears unexpectedly, only the previous catalog may be available. Never rely on a forced unplug. Reconnecting is explicit. **Forget** works while disconnected and leaves the image and references in place. The references will no longer open through the library.
+
 ## Move an existing folder
 
 1. Back up the project separately and close editors and sync tools writing to it.
@@ -80,6 +102,6 @@ The extension depends on macOS accepting the local build. Finder decides which b
 
 ## What is stored locally
 
-Under `~/Library/Application Support/FolderPier/`, `links.json` stores the library, volume and folder identities, collections and any pending transfer. Version 1 libraries are read and written in version 2 on change. Back up the library before upgrading. Keep the newer app for version 2 data.
+Under `~/Library/Application Support/FolderPier/`, `links.json` stores the library, volume and folder identities, collections and any pending transfer. Back up the library before upgrading. The app reads versions 1 through 3. It writes version 3 while image folders are registered and version 2 otherwise. Use the same version of the app and CLI. Version 1.0 cannot read a version 3 library.
 
 Optional `.index` files store paths, sizes, dates and item types. The optional `Finder/folderpier-status.json` stores paths and last reported states. Disconnecting the extension drops its access bookmark. The app keeps refreshing the local projection while that directory exists. The app uses local file APIs. An external AI service may have its own data handling, so inspect what you share with it.
