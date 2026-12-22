@@ -5,16 +5,38 @@ import FSKit
 #endif
 
 public enum FolderMount {
-    public static func isEnabled() async -> Bool {
+    public struct Status: Encodable, Sendable {
+        public let enabled: Bool
+        public let embeddedProfile: Bool
+        public let problem: LinkProblem?
+
+        init(enabled: Bool, embeddedProfile: Bool) {
+            self.enabled = enabled
+            self.embeddedProfile = embeddedProfile
+            problem = !embeddedProfile ? .profileRequired : (enabled ? nil : .extensionRequired)
+        }
+    }
+
+    /// The switch can be on even when macOS refuses to launch an unprovisioned module.
+    /// Both the GUI and its helper use the same embedded extension.
+    public static func status() async -> Status {
+        var enabled = false
         #if canImport(FSKit)
         if #available(macOS 26, *) {
             let modules = try? await FSClient.shared.installedExtensions
-            return modules?.contains {
+            enabled = modules?.contains {
                 $0.bundleIdentifier == "com.ismetalp.FolderPier.FileSystem" && $0.isEnabled
             } == true
         }
         #endif
-        return false
+        let contents = Bundle.main.executableURL?.resolvingSymlinksInPath()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let profile = contents?.appendingPathComponent(
+            "Extensions/FolderPierFS.appex/Contents/embedded.provisionprofile"
+        )
+        return Status(enabled: enabled, embeddedProfile: profile.map {
+            FileManager.default.isReadableFile(atPath: $0.path)
+        } ?? false)
     }
 
     static func run(_ tool: String, _ arguments: [String]) throws {
@@ -90,7 +112,7 @@ extension FolderLink {
 extension LinkLibrary {
     public func setMounted(_ id: UUID, connected: Bool, preview: Bool = false) async throws {
         if connected && !preview {
-            guard await FolderMount.isEnabled() else { throw LinkProblem.extensionRequired }
+            if let problem = await FolderMount.status().problem { throw problem }
         }
         try locked(preview: preview) {
             let state = try read()
@@ -107,7 +129,7 @@ extension LinkLibrary {
     /// project location is reserved until the user connects in Finder.
     public func show(_ proposal: FolderLink, connect: Bool, preview: Bool = false) async throws -> FolderLink {
         if connect && !preview {
-            guard await FolderMount.isEnabled() else { throw LinkProblem.extensionRequired }
+            if let problem = await FolderMount.status().problem { throw problem }
         }
         return try locked(preview: preview) {
             var state = try read()

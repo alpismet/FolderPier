@@ -4,7 +4,7 @@ public enum LinkProblem: String, Error, Sendable, CaseIterable, Codable {
     case offline, differentVolume, moved, inaccessible, missingLink, conflict
     case invalidName, recursiveLink, unsupportedVolume, alreadyListed, storage, busy
     case unsafeTree, noSpace, changed, recovery, cancelled, budget, notFound, invalidRequest
-    case extensionRequired, mountFailed, disconnectFirst, copyChanged, sourceChanged
+    case extensionRequired, profileRequired, mountFailed, disconnectFirst, copyChanged, sourceChanged
 }
 
 public struct FolderAnchor: Codable, Hashable, Sendable {

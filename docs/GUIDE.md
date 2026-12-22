@@ -15,7 +15,7 @@ Studio/
 
 Press **⌘N → Show an existing folder here**. Choose Footage on the SSD, then Studio as its parent. The name must be free. Existing folders are never merged. For the other direction, use **Move and store here**.
 
-**Finder setup** requires macOS 26+, a build with the macOS 26+ SDK and a permitted FolderPier FSKit extension. Check System Settings → General → Login Items & Extensions → File System Extensions. Enable FolderPier only if you trust the build. Local signing may prevent activation. A separate Finder Sync badge extension cannot provide file access.
+**Finder setup** requires macOS 26+, a build with the macOS 26+ SDK and a permitted FolderPier FSKit extension. Check System Settings → General → Login Items & Extensions → By Category → File System Extensions. Enable FolderPier only if you trust the build. The switch can be on even when macOS cannot launch the module. Check `folderpier finder-status` and follow the [profile instructions](../CONTRIBUTING.md#build-with-an-fskit-profile) for `profileRequired`. A separate Finder Sync badge extension cannot provide file access.
 
 When disconnected the project path is a reserved, empty, read-only directory. **Open original** opens the actual disk folder. **Files** shows names and sizes in FolderPier. If you choose to prepare without the extension, use **Connect in Finder** later. With FSKit active the app requests a non-browsable mount. Finder controls the icon, eject control and sidebar. The exact appearance remains unverified. Test with disposable data first.
 

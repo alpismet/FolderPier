@@ -227,7 +227,7 @@ struct ToolSheet: View {
         perform {
             try await model.library.resolve(job.id, action: action)
             if !job.returning && job.usesFolder == true && (action == .keep || action == .recycle),
-               await FolderMount.isEnabled() {
+               await FolderMount.status().problem == nil {
                 do { try await model.library.setMounted(job.id, connected: true) }
                 catch { model.problem = error as? LinkProblem ?? .mountFailed }
             }

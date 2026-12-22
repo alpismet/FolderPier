@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>FolderPier checks your saved folders and opens files on the drives you select.</string>
     <key>CFBundleName</key><string>FolderPier</string>
     <key>CFBundleIdentifier</key><string>com.ismetalp.FolderPier</string>
     <key>CFBundleExecutable</key><string>FolderPier</string>
@@ -9,7 +11,7 @@
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleShortVersionString</key><string>1.2.0</string>
-    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundleVersion</key><string>7</string>
     <key>CFBundleDocumentTypes</key>
     <array><dict>
         <key>CFBundleTypeName</key><string>FolderPier Offline Reference</string>

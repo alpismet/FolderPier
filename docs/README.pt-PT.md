@@ -26,7 +26,7 @@ Em **Nova ligação** (⌘N), escolha a direção.
 - **Mostrar uma pasta aqui** mantém os ficheiros no SSD. Escolha primeiro a pasta no disco e depois a pasta do projeto onde a quer ver.
 - **Mover e guardar aqui** copia uma pasta do projeto para o disco. Confirme os caminhos, o tamanho e a contagem. Os dois volumes devem ser APFS graváveis. Guardar o original continua a ocupar espaço no Mac.
 
-Verifique a extensão em Definições do Sistema → Geral → Itens de início de sessão e extensões. Uma assinatura local pode impedir a ativação. Enquanto a pasta estiver desligada, ficará vazia no Finder. Abra **Ficheiros** para consultar a lista e abrir a origem. Guarde um catálogo para pesquisar offline. Desligue a pasta antes de ejetar o disco.
+Verifique a extensão em Definições do Sistema → Geral → Itens de início de sessão e extensões → Por categoria → Extensões do sistema de ficheiros. Mesmo com a extensão ativa, é necessário um perfil FSKit. Verifique com `folderpier finder-status`. [Compilação com perfil](../CONTRIBUTING.md#build-with-an-fskit-profile) Enquanto a pasta estiver desligada, ficará vazia no Finder. Abra **Ficheiros** para consultar a lista e abrir a origem. Guarde um catálogo para pesquisar offline. Desligue a pasta antes de ejetar o disco.
 
 **Remover do projeto** permite enviar o atalho antigo para o Lixo ou esquecer apenas o registo. Os originais ficam no disco. Se a transferência for interrompida, reveja o caminho e escolha **Mover cópia incompleta para o Lixo**. O FolderPier verifica a cópia e o original antes de continuar.
 

@@ -149,7 +149,7 @@
 "forget.folderInfo" = "Only the empty project folder and its record are removed. Originals stay at";
 "review.discard" = "Trash incomplete copy";
 "review.discardInfo" = "FolderPier will recheck the original and the copy. Only the following copy will move to Trash. The original stays in place.";
-"problem.extensionRequired" = "Finder needs the FolderPier file system extension on macOS 26 or later. Check System Settings → General → Login Items & Extensions.";
+"problem.extensionRequired" = "Finder needs the FolderPier file system extension on macOS 26 or later. Check System Settings → General → Login Items & Extensions → By Category → File System Extensions.";
 "problem.mountFailed" = "macOS could not connect or disconnect the folder. Check the extension and close open files.";
 "problem.disconnectFirst" = "Disconnect the folder in Finder first.";
 "problem.copyChanged" = "The copy differs from the original. Both have been preserved.";
@@ -157,3 +157,6 @@
 "index.save" = "Save for offline use";
 "index.live" = "Preview";
 "index.saved" = "Saved catalog";
+"problem.profileRequired" = "This build is missing an Apple FSKit profile. To show files in Finder, use a build signed by a team with the FSKit capability.";
+"library.checking" = "Checking saved folders";
+"library.accessHint" = "If macOS asks for access to a removable drive, respond to the system prompt to continue.";

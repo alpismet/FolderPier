@@ -149,7 +149,7 @@
 "forget.folderInfo" = "Só a pasta vazia e o registo são removidos. Os originais ficam em";
 "review.discard" = "Mover cópia incompleta para o Lixo";
 "review.discardInfo" = "O FolderPier verificará novamente o original e a cópia. Só a cópia indicada irá para o Lixo. O original fica no lugar.";
-"problem.extensionRequired" = "O Finder requer a extensão de sistema de ficheiros FolderPier no macOS 26 ou posterior. Verifica Definições do Sistema → Geral → Itens de início de sessão e extensões.";
+"problem.extensionRequired" = "O Finder requer a extensão de sistema de ficheiros FolderPier no macOS 26 ou posterior. Verifica Definições do Sistema → Geral → Itens de início de sessão e extensões → Por categoria → Extensões do sistema de ficheiros.";
 "problem.mountFailed" = "O macOS não conseguiu ligar ou desligar a pasta. Verifica a extensão e fecha os ficheiros abertos.";
 "problem.disconnectFirst" = "Desliga primeiro a pasta no Finder.";
 "problem.copyChanged" = "A cópia difere do original. Ambas as pastas foram mantidas.";
@@ -157,3 +157,6 @@
 "index.save" = "Guardar para uso offline";
 "index.live" = "Pré-visualização";
 "index.saved" = "Catálogo guardado";
+"problem.profileRequired" = "Falta o perfil FSKit da Apple nesta versão. Para ver ficheiros no Finder, usa uma versão assinada por uma equipa com a capacidade FSKit.";
+"library.checking" = "A verificar pastas guardadas";
+"library.accessHint" = "Se o macOS pedir acesso ao disco externo, responde ao aviso do sistema para continuar.";

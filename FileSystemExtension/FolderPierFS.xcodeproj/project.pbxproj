@@ -1,0 +1,363 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		132EF4E22BB312FBEE29549C /* PassthroughFSVolume+FSVolumeOperations.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89D467A29E95ECB3ECE16C1 /* PassthroughFSVolume+FSVolumeOperations.swift */; };
+		402EBA0C57172E30D64AE80C /* PassthroughFileSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A697B04C8DBE5F772849B178 /* PassthroughFileSystem.swift */; };
+		7B4D2FF1BC035545960CB59A /* PassthroughFSVolume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68BA962E9F405EA4DA2B1C38 /* PassthroughFSVolume.swift */; };
+		A95F7FB71C1A1F01DD172CE7 /* LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 025553D12D5EAF6D560AB8F3 /* LICENSE.txt */; };
+		BADB4FDBCBFCD8E23036CED5 /* PassthroughFSItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63C624B16BF2AA06BAD9C125 /* PassthroughFSItem.swift */; };
+		D41F629D2EF31B16B83E5B14 /* PassthroughAppEx.swift in Sources */ = {isa = PBXBuildFile; fileRef = F815294561B29FED60CCD623 /* PassthroughAppEx.swift */; };
+		D8D7A48219F52DAE93B2A914 /* MountIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17056217C813D4F1AA52D1CA /* MountIdentity.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		025553D12D5EAF6D560AB8F3 /* LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
+		17056217C813D4F1AA52D1CA /* MountIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountIdentity.swift; sourceTree = "<group>"; };
+		63C624B16BF2AA06BAD9C125 /* PassthroughFSItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassthroughFSItem.swift; sourceTree = "<group>"; };
+		66BC28F353CCC72B10061ECA /* FolderPierFS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = FolderPierFS.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		68BA962E9F405EA4DA2B1C38 /* PassthroughFSVolume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassthroughFSVolume.swift; sourceTree = "<group>"; };
+		A697B04C8DBE5F772849B178 /* PassthroughFileSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassthroughFileSystem.swift; sourceTree = "<group>"; };
+		C89D467A29E95ECB3ECE16C1 /* PassthroughFSVolume+FSVolumeOperations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PassthroughFSVolume+FSVolumeOperations.swift"; sourceTree = "<group>"; };
+		F815294561B29FED60CCD623 /* PassthroughAppEx.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassthroughAppEx.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		24C9F7F46903CAD2DA1EC1E1 /* PierCore */ = {
+			isa = PBXGroup;
+			children = (
+				17056217C813D4F1AA52D1CA /* MountIdentity.swift */,
+			);
+			path = PierCore;
+			sourceTree = "<group>";
+		};
+		2EC0B6B4191CEA8C89BD8563 /* folderpier */ = {
+			isa = PBXGroup;
+			children = (
+				CFD63D89A96FBDF0E83FBCB3 /* FileSystemExtension */,
+				7B4C64211D56CE41ED7DAD0C /* Sources */,
+			);
+			name = folderpier;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		634D5024F77FD39AA11A67DA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				66BC28F353CCC72B10061ECA /* FolderPierFS.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7B4C64211D56CE41ED7DAD0C /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				24C9F7F46903CAD2DA1EC1E1 /* PierCore */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		C9CD230113D93D07E6D890C0 = {
+			isa = PBXGroup;
+			children = (
+				2EC0B6B4191CEA8C89BD8563 /* folderpier */,
+				634D5024F77FD39AA11A67DA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CFD63D89A96FBDF0E83FBCB3 /* FileSystemExtension */ = {
+			isa = PBXGroup;
+			children = (
+				025553D12D5EAF6D560AB8F3 /* LICENSE.txt */,
+				F815294561B29FED60CCD623 /* PassthroughAppEx.swift */,
+				A697B04C8DBE5F772849B178 /* PassthroughFileSystem.swift */,
+				63C624B16BF2AA06BAD9C125 /* PassthroughFSItem.swift */,
+				68BA962E9F405EA4DA2B1C38 /* PassthroughFSVolume.swift */,
+				C89D467A29E95ECB3ECE16C1 /* PassthroughFSVolume+FSVolumeOperations.swift */,
+			);
+			path = FileSystemExtension;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		91903914A3943D6C5476FE71 /* FolderPierFS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A49459A127D87C056DBD9E4F /* Build configuration list for PBXNativeTarget "FolderPierFS" */;
+			buildPhases = (
+				11B04F430C8E58442867C0B6 /* Sources */,
+				807C5B640D36C294BCFE02F9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FolderPierFS;
+			packageProductDependencies = (
+			);
+			productName = FolderPierFS;
+			productReference = 66BC28F353CCC72B10061ECA /* FolderPierFS.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6A7F8BD04E86716F7E2EE376 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					91903914A3943D6C5476FE71 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = DB096B406A860EF9F2CEF29F /* Build configuration list for PBXProject "FolderPierFS" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = C9CD230113D93D07E6D890C0;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 634D5024F77FD39AA11A67DA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				91903914A3943D6C5476FE71 /* FolderPierFS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		807C5B640D36C294BCFE02F9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A95F7FB71C1A1F01DD172CE7 /* LICENSE.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		11B04F430C8E58442867C0B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D8D7A48219F52DAE93B2A914 /* MountIdentity.swift in Sources */,
+				D41F629D2EF31B16B83E5B14 /* PassthroughAppEx.swift in Sources */,
+				BADB4FDBCBFCD8E23036CED5 /* PassthroughFSItem.swift in Sources */,
+				132EF4E22BB312FBEE29549C /* PassthroughFSVolume+FSVolumeOperations.swift in Sources */,
+				7B4D2FF1BC035545960CB59A /* PassthroughFSVolume.swift in Sources */,
+				402EBA0C57172E30D64AE80C /* PassthroughFileSystem.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		174E21EE73FA6B3EFDC7A28B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FolderPierFS.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ismetalp.FolderPier.FileSystem;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		9F1B31557D40ECD2731FA581 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A62C916D7B0FE11E2AA459A7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BA980BB8E7F61715E3B0BAE8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FolderPierFS.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ismetalp.FolderPier.FileSystem;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A49459A127D87C056DBD9E4F /* Build configuration list for PBXNativeTarget "FolderPierFS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				174E21EE73FA6B3EFDC7A28B /* Debug */,
+				BA980BB8E7F61715E3B0BAE8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DB096B406A860EF9F2CEF29F /* Build configuration list for PBXProject "FolderPierFS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A62C916D7B0FE11E2AA459A7 /* Debug */,
+				9F1B31557D40ECD2731FA581 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 6A7F8BD04E86716F7E2EE376 /* Project object */;
+}

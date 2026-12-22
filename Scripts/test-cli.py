@@ -43,8 +43,19 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, value)
         self.assertTrue(value["ok"])
         self.assertEqual(value["preview"], args[0] != "--apply" and
-                         args[0] not in {"list", "help", "drives", "review", "status", "search"})
+                         args[0] not in {"list", "help", "drives", "review", "status", "search", "finder-status"})
         return value["result"]
+
+    def test_extension_status_is_read_only(self):
+        details = self.call("finder-status")
+        self.assertIsInstance(details["enabled"], bool)
+        if not details["embeddedProfile"]:
+            self.assertEqual(details["problem"], "profileRequired")
+        elif not details["enabled"]:
+            self.assertEqual(details["problem"], "extensionRequired")
+        else:
+            self.assertNotIn("problem", details)
+        self.assertFalse(self.store.exists())
 
     def test_discovery_and_preview(self):
         schema = self.call("help")
@@ -102,6 +113,10 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(link.is_dir())
         self.assertFalse(self.call("status", uid)["mounted"])
         self.call("mount", uid)
+        status = self.call("finder-status")
+        if status.get("problem"):
+            self.call("--apply", "mount", uid, error=status["problem"])
+            self.assertFalse(self.call("status", uid)["mounted"])
         self.call("--apply", "unmount", uid)
         self.assertNotIn("problem", self.call("status", uid))
         self.call("open", uid)

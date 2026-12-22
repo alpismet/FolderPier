@@ -14,7 +14,8 @@ struct LinkEditor: View {
     @State private var task: Task<Void, Never>?
     @State private var plan: Transfer?
     @State private var review: Transfer?
-    @State private var enabled = false
+    @State private var mountProblem: LinkProblem? = .extensionRequired
+    private var enabled: Bool { mountProblem == nil }
     @State private var acknowledged = false
     private var busy: Bool { selecting || task != nil || model.saving }
 
@@ -29,7 +30,7 @@ struct LinkEditor: View {
             ToolSheet(model: model, tool: .review(review), initialIssue: problem)
         } else {
             editor.task {
-                enabled = await FolderMount.isEnabled()
+                mountProblem = await FolderMount.status().problem
                 if let initialSource { await select(initialSource, isSource: true) }
             }
         }
@@ -67,9 +68,9 @@ struct LinkEditor: View {
                         .lineLimit(2).truncationMode(.middle).help(path).textSelection(.enabled)
                 }
             }
-            if !enabled {
+            if let mountProblem {
                 VStack(alignment: .leading, spacing: 7) {
-                    Label(tr("problem.extensionRequired"), systemImage: "info.circle")
+                    Label(mountProblem.message, systemImage: "info.circle")
                         .fixedSize(horizontal: false, vertical: true)
                     Toggle(tr("add.prepareOnly"), isOn: $acknowledged)
                         .fixedSize(horizontal: false, vertical: true).disabled(busy)
@@ -178,7 +179,7 @@ struct LinkEditor: View {
                 problem = error as? LinkProblem ?? (error is CancellationError ? .cancelled : .inaccessible)
                 await model.reload()
                 if moving { review = model.transfer; plan = nil }
-                enabled = await FolderMount.isEnabled()
+                mountProblem = await FolderMount.status().problem
             }
         }
     }

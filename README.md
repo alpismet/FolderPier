@@ -46,17 +46,18 @@ Scripts/build-app.sh
 open .build/FolderPier.app
 ```
 
-Copy `.build/FolderPier.app` to your Applications folder to keep it. The script signs the package ad hoc for local use. A notarized installer is pending.
+Copy `.build/FolderPier.app` to your Applications folder to keep it. The default local build uses ad hoc signing and lacks the FSKit provisioning profile. To test in-place file access, follow the [provisioned build instructions](CONTRIBUTING.md#build-with-an-fskit-profile). A notarized installer is pending.
 
 **Try a disposable folder first.** See the [extension setup](docs/GUIDE.md#a-project-with-three-folders). Confirm the project row says **Connected in Finder** before testing a write. Use **Disconnect** before ejecting the drive. The [FSKit module](FileSystemExtension) adapts [Apple’s passthrough sample](https://developer.apple.com/documentation/fskit/building-a-passthrough-file-system) under its [MIT license](FileSystemExtension/LICENSE.txt).
 
 ## Use it from code
 
-The bundled `folderpier` executable has 23 discoverable JSON operations. Read status, connect an image, plan a move, search a saved catalog or manage links from a script or a local AI agent. The Mac app can be closed.
+The bundled `folderpier` executable has 24 discoverable JSON operations. Read status, connect an image, plan a move, search a saved catalog or manage links from a script or a local AI agent. The Mac app can be closed.
 
 ```sh
 fp="$PWD/.build/FolderPier.app/Contents/Helpers/folderpier"
 "$fp" help
+"$fp" finder-status
 "$fp" list
 "$fp" review
 ```

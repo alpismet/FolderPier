@@ -149,7 +149,7 @@
 "forget.folderInfo" = "Yalnızca projedeki boş klasör ve kaydı kaldırılır. Asıl dosyalar şu konumda kalır";
 "review.discard" = "Yarım kopyayı Çöp Sepeti’ne taşı";
 "review.discardInfo" = "Asıl klasör ve kopya yeniden kontrol edilecek. Sadece aşağıdaki kopya Çöp Sepeti’ne taşınacak. Asıl klasör yerinde kalacak.";
-"problem.extensionRequired" = "Finder için macOS 26 veya üstünde FolderPier dosya sistemi uzantısı etkin olmalı. Sistem Ayarları → Genel → Giriş Öğeleri ve Uzantılar bölümünü kontrol et.";
+"problem.extensionRequired" = "Finder için macOS 26 veya üstünde FolderPier dosya sistemi uzantısı etkin olmalı. Sistem Ayarları → Genel → Oturum Açma Öğeleri ve Genişletmeler → Kategoriye Göre → Dosya Sistemi Genişletmeleri bölümünü kontrol et.";
 "problem.mountFailed" = "macOS klasör bağlantısını değiştiremedi. Uzantıyı kontrol et ve açık dosyaları kapat.";
 "problem.disconnectFirst" = "Önce klasörün Finder bağlantısını kes.";
 "problem.copyChanged" = "Kopya aslıyla eşleşmiyor. İki klasör de korundu.";
@@ -157,3 +157,6 @@
 "index.save" = "Çevrimdışı kullanım için kaydet";
 "index.live" = "Önizleme";
 "index.saved" = "Kayıtlı katalog";
+"problem.profileRequired" = "Bu sürümde Apple’ın FSKit profili eksik. Finder’da dosyaları göstermek için FSKit yetkili bir takımla imzalanmış sürüm gerekiyor.";
+"library.checking" = "Kayıtlı klasörler kontrol ediliyor";
+"library.accessHint" = "macOS harici disk erişimi isterse devam etmek için sistem bildirimini yanıtla.";

@@ -16,7 +16,7 @@ private struct Commands: Encodable {
     let invocation = "folderpier [--library DIRECTORY] [--apply [--expect PLAN_ID]] COMMAND [ARGUMENTS...]"
     let writePolicy = "Changes require --apply before the command. Move and return also require --expect with the preview's result.planID. Use review to inspect the pending transfer."
     let operations: [String: CommandSpec] = [
-        "help": .init(), "list": .init(), "drives": .init(), "status": .init(["linkID"]),
+        "help": .init(), "finder-status": .init(), "list": .init(), "drives": .init(), "status": .init(["linkID"]),
         "finder": .init([], writes: true), "review": .init(),
         "image-add": .init(["sparseImage", "projectParent", "name"], writes: true),
         "image": .init(["imageID", "connect|disconnect|showDrive|hideDrive|forget"], writes: true),
@@ -132,6 +132,7 @@ struct Command {
         }
         switch command {
         case "help": try respond(schema)
+        case "finder-status": try await respond(FolderMount.status())
         case "list": try await respond(library.snapshot())
         case "image-add":
             guard inputs[0].hasPrefix("/") else { throw LinkProblem.invalidRequest }

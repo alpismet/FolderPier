@@ -38,6 +38,7 @@ folderpier [--library /absolute/directory] [--apply [--expect PLAN_ID]] COMMAND 
 | --- | --- |
 | `help` | Operation names, ordered arguments and change flags |
 | `drives` | Visible local volumes with usable identifiers |
+| `finder-status` | Read the OS switch (`enabled`) and the local module profile (`embeddedProfile`). `profileRequired` indicates an unprovisioned build. `extensionRequired` indicates the toggle is unavailable or off. Neither flag proves a successful mount. |
 | `list` | `entries[].link`, `entries[].mounted`, optional `problem`, `images[].folder`, `images[].sourceAvailable`, `collections`, `collectionProblems` by ID and optional `transfer` |
 | `status LINK_ID` | A freshly checked entry. A missing `problem` means available |
 | `review` | Pending transfer with named paths, plan ID and possible actions, or `null` |

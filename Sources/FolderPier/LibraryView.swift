@@ -117,7 +117,12 @@ struct LibraryView: View {
 
     @ViewBuilder private var content: some View {
         if model.loading {
-            ProgressView()
+            VStack(spacing: 12) {
+                ProgressView()
+                Text(tr("library.checking")).font(.headline)
+                Text(tr("library.accessHint")).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).frame(maxWidth: 350)
+            }
         } else if model.readFailed {
             ContentUnavailableView {
                 Label(tr("error.title"), systemImage: "exclamationmark.triangle")
