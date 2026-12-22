@@ -60,18 +60,50 @@ final class VolumeLifecycleTests: XCTestCase {
                                   parent: FolderAnchor(folder: local), name: "Footage")
         try await library.add(link)
         XCTAssertNil(Entry(link).problem)
+        try Data([1]).write(to: source.appendingPathComponent("clip.mov"))
+        let nested = source.appendingPathComponent("Exports")
+        try files.createDirectory(at: nested, withIntermediateDirectories: false)
+        try Data([3]).write(to: nested.appendingPathComponent("final.mov"))
+        _ = try await library.capture(link.id)
+        let content = mount.appendingPathComponent("Content")
+        let collection = root.appendingPathComponent("Collection")
+        for folder in [content, collection] {
+            try files.createDirectory(at: folder, withIntermediateDirectories: false)
+        }
+        try Data([2]).write(to: content.appendingPathComponent("take.mov"))
+        let pair = try await library.collect(CollectionPair(source: FolderAnchor(folder: content),
+                                                            parent: FolderAnchor(folder: collection)))
+        let projected = collection.appendingPathComponent("take.mov")
+        let target = try files.destinationOfSymbolicLink(atPath: projected.path)
         try detach()
         let offline = try await library.entries()
         XCTAssertEqual(offline.first?.problem, .offline)
+        let index = try await library.index(link.id)
+        XCTAssertEqual(index?.search("clip").first?.path, "clip.mov")
+        XCTAssertEqual(index?.search("final").first?.path, "Exports/final.mov")
+        do {
+            _ = try await library.collection(pair.id, action: .automatic)
+            XCTFail("An offline collection must keep its links")
+        } catch { XCTAssertEqual(error as? LinkProblem, .offline) }
+        XCTAssertEqual(try files.destinationOfSymbolicLink(atPath: projected.path), target)
         XCTAssertEqual(try files.destinationOfSymbolicLink(atPath: link.url.path), link.source.path)
         try attach(second)
         try files.createDirectory(at: source, withIntermediateDirectories: false)
+        try files.createDirectory(at: content, withIntermediateDirectories: false)
         XCTAssertEqual(Entry(link).problem, .differentVolume)
+        do {
+            _ = try await library.collection(pair.id, action: .sync)
+            XCTFail("A replacement volume cannot remove links")
+        } catch { XCTAssertEqual(error as? LinkProblem, .differentVolume) }
+        XCTAssertEqual(try files.destinationOfSymbolicLink(atPath: projected.path), target)
         try detach()
         try attach(first)
         let available = try await library.entries()
         XCTAssertEqual(available.map(\.id), [link.id])
         XCTAssertNil(available.first?.problem)
+        let restored = try await library.collection(pair.id, action: .sync)
+        XCTAssertEqual(restored.owned, pair.owned)
+        XCTAssertEqual(try Data(contentsOf: projected), Data([2]))
         try detach()
     }
 }

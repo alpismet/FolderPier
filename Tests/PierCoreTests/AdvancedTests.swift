@@ -214,6 +214,63 @@ final class AdvancedTests: XCTestCase {
         }
     }
 
+    func testRestartUndoBeforeAndAfterSwap() async throws {
+        for swapped in [false, true] {
+            try await isolated { f in
+                var job = try await f.library.move(f.source, to: f.destination)
+                job.beginUndo()
+                var state = try await f.library.read()
+                state.transfer = job
+                try await f.library.save(state)
+                if swapped { try job.undo(into: &state) }
+                let restarted = LinkLibrary(folder: f.store)
+                try await restarted.resolve(job.id, action: .resume)
+                let result = try await restarted.snapshot()
+                XCTAssertNil(result.transfer)
+                XCTAssertTrue(result.entries.isEmpty)
+                XCTAssertEqual(try Data(contentsOf: f.item), Data("🎬".utf8))
+            }
+        }
+    }
+
+    func testRestartDisposalAfterBackupLeftProject() async throws {
+        try await isolated { f in
+            var job = try await f.library.move(f.source, to: f.destination)
+            job.beginRecycle()
+            var state = try await f.library.read()
+            state.transfer = job
+            try await f.library.save(state)
+            // Simulate a completed Trash move without using the user's Trash.
+            let parked = f.root.appendingPathComponent("Parked")
+            try files.moveItem(at: job.backup, to: parked)
+            let restarted = LinkLibrary(folder: f.store)
+            try await restarted.resolve(job.id, action: .resume)
+            let result = try await restarted.snapshot()
+            XCTAssertNil(result.transfer)
+            XCTAssertEqual(result.entries.count, 1)
+            XCTAssertEqual(try Data(contentsOf: f.item), Data("🎬".utf8))
+            XCTAssertEqual(try Data(contentsOf: parked.appendingPathComponent("café.txt")), Data("🎬".utf8))
+        }
+    }
+
+    func testCancellationBeforePublishingCopy() async throws {
+        try await isolated { f in
+            let manifest = try TreeManifest.scan(f.source)
+            let job = try await f.library.move(f.source, to: f.destination, preview: true)
+            let task = Task {
+                var pending = job
+                try pending.prepare(manifest)
+            }
+            task.cancel()
+            do {
+                try await task.value
+                XCTFail("Cancelled before copy")
+            } catch is CancellationError {}
+            XCTAssertEqual(try TreeManifest.scan(f.source), manifest)
+            XCTAssertFalse(files.fileExists(atPath: job.output.path))
+        }
+    }
+
     func testOfflineSearchBudgetAndSymlinkBoundary() async throws {
         try await isolated { f in
             try files.createSymbolicLink(at: f.source.appendingPathComponent("outside"), withDestinationURL: f.root)

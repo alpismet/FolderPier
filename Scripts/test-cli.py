@@ -70,7 +70,9 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.call("status", uid)["problem"], "missingLink")
         self.call("--apply", "repair", uid)
         self.drive.rename(self.root / "Moved")
-        self.assertEqual(len(self.call("search", "all", "café")[0]["matches"]), 1)
+        matches = self.call("search", "all", "café")[0]["matches"]
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["path"], "café.txt")
         self.call("--apply", "clear", uid)
         self.assertFalse(self.call("search", uid, "café"))
         self.call("--apply", "forget", uid)

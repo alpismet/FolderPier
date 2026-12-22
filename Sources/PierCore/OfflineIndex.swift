@@ -20,12 +20,14 @@ public struct OfflineIndex: Codable, Sendable {
 
     static func scan(_ link: FolderLink, limit: Int) throws -> OfflineIndex {
         try link.inspect()
-        var pending = [link.source.url]
+        var pending = [(link.source.url, "")]
         var items: [Item] = []
         var used = 0
-        while let parent = pending.popLast() {
+        while let (parent, prefix) = pending.popLast() {
             try Task.checkCancellation()
-            guard parent.resolvingSymlinksInPath().path == parent.path else { throw LinkProblem.changed }
+            guard parent.resolvingSymlinksInPath().path == parent.standardizedFileURL.path,
+                  try parent.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString == link.source.volumeID
+            else { throw LinkProblem.changed }
             let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isDirectoryKey, .fileSizeKey,
                                             .contentModificationDateKey, .volumeUUIDStringKey, .isPackageKey]
             for child in try FileManager.default.contentsOfDirectory(
@@ -34,13 +36,18 @@ public struct OfflineIndex: Codable, Sendable {
                 try Task.checkCancellation()
                 let info = try child.resourceValues(forKeys: keys)
                 guard info.isSymbolicLink == false, info.volumeUUIDString == link.source.volumeID else { continue }
-                let path = child.pathComponents.dropFirst(link.source.url.pathComponents.count).joined(separator: "/")
+                // Directory enumeration may use /private/var for a root anchored at /var.
+                // Track the relative path by child name, independent of the mount prefix.
+                let path = prefix + child.lastPathComponent
                 used += path.utf8.count + 96
                 guard used <= limit else { throw LinkProblem.budget }
                 let directory = info.isDirectory == true
                 items.append(Item(path: path, directory: directory, bytes: info.fileSize ?? 0,
                                   modified: info.contentModificationDate))
-                if directory && info.isPackage != true { pending.append(child) }
+                if directory && info.isPackage != true {
+                    pending.append((parent.appendingPathComponent(child.lastPathComponent, isDirectory: true),
+                                    path + "/"))
+                }
             }
         }
         try link.inspect()
